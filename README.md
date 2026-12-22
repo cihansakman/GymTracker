@@ -2,14 +2,18 @@
 
 A cozy, mobile-first web app for logging gym workouts: exercises, sets, weight and reps, plus daily mood, progress and body measurements. Designed mainly for iPhone 16 Pro.
 
-> **Status:** early. The first version runs locally: accounts, calendar, workout sessions and the exercise library. It is not deployed anywhere.
+> **Status:** early. The first version runs locally: accounts, dashboard, workout sessions, progress and body measurements. It is not deployed anywhere.
 
 ## Features
 
 - **Monthly calendar:** gym days coloured by what was trained. A day can show several categories.
 - **Workout sessions:** pick a mood and categories, add exercises, log sets with few taps. Sessions left open end automatically after 2 hours.
 - **Exercise library:** a large searchable library where each exercise asks only for the inputs that suit it.
-- **Invite-only accounts:** the admin creates single-use invitation codes.
+- **Dashboard:** weekly goal and streak, monthly totals, weekly volume, muscle balance, recent records, and helpful reminders.
+- **Progress:** charts and best sets for every exercise you log.
+- **Body:** measurements with history, and a weight chart with your target.
+- **Profile:** current phase (bulk, cut or maintain), weekly goal and favourite exercises, which come first in every list.
+- **Invite-only accounts:** the admin creates single-use invitation codes and can reset passwords or remove accounts.
 
 Planned next: see [TODO.md](TODO.md).
 
