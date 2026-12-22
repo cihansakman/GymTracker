@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
+import { APP_NAME } from '../lib/app'
 import { localDate } from '../lib/dates'
 import { phaseText } from '../lib/phases'
 import { useAuth } from '../state/auth'
@@ -67,7 +68,7 @@ export function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col overflow-y-auto border-r border-line bg-card p-4 lg:flex">
       <Link to="/" className="mb-6 flex items-center gap-3 rounded-xl font-display text-xl font-bold">
         <img src="/icon-192.png" alt="" className="size-11 rounded-xl [image-rendering:pixelated]" />
-        GymTracker
+        {APP_NAME}
       </Link>
       <Link to={start.to} className={`key mb-6 flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl font-display text-lg font-semibold ${startTone(start.running)}`}>
         <start.Icon className="size-5" />{start.long}

@@ -16,6 +16,7 @@ import Routines from './pages/Routines'
 import Session from './pages/Session'
 import Start from './pages/Start'
 import Users from './pages/Users'
+import Welcome from './pages/Welcome'
 import { AuthProvider, useAuth } from './state/auth'
 import { FavoritesProvider } from './state/favorites'
 import { GymProvider } from './state/gym'
@@ -49,12 +50,14 @@ function Tabs() {
 }
 
 function AppRoutes() {
-  const { user, status, check } = useAuth()
+  const { user, status, notice, check } = useAuth()
   if (status === 'checking') return <Loading label="Opening your log" />
   if (status === 'failed') return <main className="page pt-safe"><ErrorNote onRetry={check}>Could not reach the server.</ErrorNote></main>
   if (!user) {
     return (
       <Routes>
+        {/* The notice about an ended session is shown on the login page. */}
+        <Route path="/" element={notice ? <Navigate to="/login" replace /> : <Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<Navigate to="/login" replace />} />

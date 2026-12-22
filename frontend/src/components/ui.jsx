@@ -59,12 +59,12 @@ export function ErrorNote({ children, onRetry }) {
   )
 }
 
-export function Field({ label, hint, ...rest }) {
+export function Field({ label, hint, className = '', ...rest }) {
   return (
     <label className="block">
       <span className="mb-1.5 block font-semibold">{label}</span>
       <input
-        className="block h-13 w-full min-w-0 appearance-none rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-soft focus:outline-1 focus:outline-offset-0 focus:outline-soft"
+        className={`block h-13 w-full min-w-0 appearance-none rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-soft focus:outline-1 focus:outline-offset-0 focus:outline-soft ${className}`}
         {...rest}
       />
       {hint && <span className="mt-1.5 block text-sm text-soft">{hint}</span>}

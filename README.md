@@ -1,4 +1,4 @@
-# GymTracker
+# Liftimals
 
 A cozy, mobile-first web app for logging gym workouts: exercises, sets, weight and reps, plus daily mood, progress and body measurements. Designed mainly for iPhone 16 Pro.
 
