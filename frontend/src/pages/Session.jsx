@@ -186,11 +186,14 @@ function SessionView({ session, apply, reload, loadError }) {
         </div>
         <div className="space-y-3">
 
-        {!session.exercises.length && (
-          <div className="rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center text-soft">
-            {live ? 'Add your first exercise and start logging.' : 'No exercises were logged in this session.'}
-          </div>
-        )}
+        {!session.exercises.length && (live ? (
+          <button type="button" onClick={() => setSheet('add')} className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-pine/50 bg-card px-6 py-9 active:bg-pine-pale">
+            <span className="grid size-14 place-items-center rounded-full bg-pine text-white"><PlusIcon className="size-7" /></span>
+            <span className="font-display text-xl font-bold">Add your first exercise</span>
+          </button>
+        ) : (
+          <div className="rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center text-soft">No exercises were logged in this session.</div>
+        ))}
         {session.exercises.map((item, i) => (
           <div key={item.id} ref={i === session.exercises.length - 1 ? lastCard : null}>
             <ExerciseCard
