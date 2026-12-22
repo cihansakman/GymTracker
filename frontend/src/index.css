@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Onest Variable', ui-rounded, system-ui, sans-serif;
+  --font-display: 'Gabarito Variable', ui-rounded, system-ui, sans-serif;
+
+  --color-oat: #efece4;
+  --color-oat-deep: #e3ded2;
+  --color-card: #fbfaf6;
+  --color-line: #d8d2c5;
+  --color-ink: #2d2230;
+  --color-soft: #665a69;
+  --color-pine: #2b6a66;
+  --color-pine-deep: #1b4a47;
+  --color-pine-pale: #d5e5de;
+  --color-butter: #f5cf6b;
+  --color-butter-pale: #fbeec5;
+  --color-rust: #a83a2a;
+  --color-rust-deep: #7c281c;
+  --color-rust-pale: #f7ddd4;
+}
+
+@layer base {
+  html {
+    background: var(--color-oat);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    @apply font-sans text-ink antialiased;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  h1, h2, h3 {
+    @apply font-display font-bold;
+    text-wrap: balance;
+  }
+  button, a, label, input {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(45 34 48 / 0.45);
+  }
+}
+
+/* The one tactile idea of the interface: controls are keys that press down. */
+@utility key {
+  --edge: var(--color-line);
+  box-shadow: 0 3px 0 var(--edge);
+  transition: transform 80ms, box-shadow 80ms, background-color 120ms;
+  &:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--edge);
+  }
+}
+
+@utility page {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@utility pt-safe {
+  padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+}
+
+@utility pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+}
+
+/* Action bar that stays at the bottom of a scrolling sheet and covers its padding. */
+@utility sheet-footer {
+  --pad: calc(env(safe-area-inset-bottom) + 0.75rem);
+  position: sticky;
+  bottom: calc(-1 * var(--pad));
+  margin: 0 -1rem calc(-1 * var(--pad));
+  padding: 0.625rem 1rem calc(var(--pad) + 0.25rem);
+  background: var(--color-oat);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Idle animations move in whole steps, like sprites. */
+@media (prefers-reduced-motion: no-preference) {
+  .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 4.5s infinite;
+  }
+  .idle-strong { animation: flex 1.4s steps(1) infinite; }
+  .idle-energetic { animation: hop 0.9s steps(1) infinite; }
+  .idle-calm { animation: flex 3.6s steps(1) infinite; }
+  .idle-tired { animation: sway 3.2s steps(1) infinite; }
+  .idle-sore { animation: flex 2.6s steps(1) infinite; }
+  .idle-grumpy { animation: shake 3.4s steps(1) infinite; }
+}
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0); } }
+@keyframes flex { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5%); } }
+@keyframes hop { 0%, 100% { transform: translateY(5%); } 35% { transform: translateY(0); } 70% { transform: translateY(5%); } }
+@keyframes sway { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5%); } 50% { transform: translateX(0); } 75% { transform: translateX(5%); } }
+@keyframes shake { 0%, 80%, 90%, 100% { transform: translateX(0); } 75%, 85% { transform: translateX(-5%); } }

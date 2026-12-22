@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+/** Run an async action once at a time, keeping its error for display. Resolves to undefined on failure. */
+export function useAction(fn) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const locked = useRef(false)
+  const latest = useRef(fn)
+  latest.current = fn
+
+  const run = useCallback(async (...args) => {
+    if (locked.current) return undefined
+    locked.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      return await latest.current(...args)
+    } catch (e) {
+      setError(e.message)
+      return undefined
+    } finally {
+      locked.current = false
+      setBusy(false)
+    }
+  }, [])
+
+  return { run, busy, error, setError }
+}
+
+/** Load data when `deps` change; answers to outdated requests are dropped. */
+export function useLoad(fn, deps) {
+  const [state, setState] = useState({ data: undefined, error: null, loading: true })
+  const ticket = useRef(0)
+  const reload = useCallback(async () => {
+    const mine = ++ticket.current
+    setState((s) => ({ ...s, error: null, loading: true }))
+    try {
+      const data = await fn()
+      if (mine === ticket.current) setState({ data, error: null, loading: false })
+    } catch (e) {
+      if (mine === ticket.current) setState((s) => ({ ...s, error: e.message, loading: false }))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  useEffect(() => {
+    reload()
+    return () => {
+      ticket.current++
+    }
+  }, [reload])
+  return { ...state, reload }
+}
+
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(id)
+  }, [ms])
+  return now
+}
+
+/** Call fn when the app comes back to the foreground. */
+export function useOnVisible(fn) {
+  const latest = useRef(fn)
+  latest.current = fn
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && latest.current()
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+}
+
+export function useDebounced(value, ms) {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(id)
+  }, [value, ms])
+  return v
+}

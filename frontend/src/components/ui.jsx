@@ -1,0 +1,158 @@
+import { useEffect, useRef } from 'react'
+import { m } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
+import { BackIcon, CloseIcon } from './icons'
+
+const TONES = {
+  primary: 'bg-pine text-white [--edge:var(--color-pine-deep)]',
+  plain: 'bg-card text-ink border border-line',
+  danger: 'bg-rust text-white [--edge:var(--color-rust-deep)]',
+}
+
+export function Button({ tone = 'primary', busy = false, disabled, className = '', children, type = 'button', ...rest }) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      className={`key flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 font-display text-lg font-semibold disabled:opacity-55 ${TONES[tone]} ${className}`}
+      {...rest}
+    >
+      {busy && <Spinner className="size-5" />}
+      {children}
+    </button>
+  )
+}
+
+export function IconButton({ label, className = '', children, ...rest }) {
+  return (
+    <button type="button" aria-label={label} className={`grid size-11 shrink-0 place-items-center rounded-xl active:bg-oat-deep disabled:opacity-35 ${className}`} {...rest}>
+      {children}
+    </button>
+  )
+}
+
+export const Spinner = ({ className = 'size-6' }) => (
+  <svg aria-hidden viewBox="0 0 24 24" className={`shrink-0 animate-spin ${className}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+    <path d="M12 3a9 9 0 1 0 9 9" />
+  </svg>
+)
+
+export const Loading = ({ label = 'Loading' }) => (
+  <div role="status" className="flex items-center justify-center gap-3 py-10 text-soft">
+    <Spinner /> {label}
+  </div>
+)
+
+export function ErrorNote({ children, onRetry }) {
+  if (!children) return null
+  return (
+    <div role="alert" className="flex items-center gap-3 rounded-xl bg-rust-pale py-1 pr-1 pl-3 text-[0.95rem] text-rust-deep">
+      <p className="flex-1 py-2">{children}</p>
+      {onRetry && (
+        <button type="button" onClick={() => onRetry()} className="min-h-11 shrink-0 rounded-lg px-3 font-semibold underline underline-offset-2">
+          Try again
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function Field({ label, hint, ...rest }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-semibold">{label}</span>
+      <input
+        className="block h-13 w-full rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-pine focus:outline-1 focus:outline-offset-0 focus:outline-pine"
+        {...rest}
+      />
+      {hint && <span className="mt-1.5 block text-sm text-soft">{hint}</span>}
+    </label>
+  )
+}
+
+export function PageHeader({ title, back, children }) {
+  const navigate = useNavigate()
+  return (
+    <header className="flex min-h-11 items-center gap-1 pb-3">
+      {back && (
+        <IconButton label="Back" className="-ml-3" onClick={() => navigate(back)}>
+          <BackIcon />
+        </IconButton>
+      )}
+      <h1 className="min-w-0 flex-1 text-2xl">{title}</h1>
+      {children}
+    </header>
+  )
+}
+
+/** Native modal dialog: focus is trapped and Escape works. A bottom sheet, or the whole screen with `full`. */
+export function Sheet({ title, onClose, full = false, children }) {
+  const dialog = useRef(null)
+  const panel = useRef(null)
+
+  useEffect(() => {
+    const el = dialog.current
+    el.showModal()
+    panel.current.focus({ preventScroll: true })
+    // Keep the sheet above the iOS keyboard, which covers fixed elements.
+    const vv = window.visualViewport
+    const fit = () => {
+      const hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      el.style.setProperty('--keyboard', `${hidden}px`)
+    }
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
+    return () => {
+      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
+      el.close()
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-transparent pb-[var(--keyboard,0px)]"
+    >
+      <m.div
+        ref={panel}
+        tabIndex={-1}
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className={`flex w-full max-w-[30rem] flex-col bg-oat outline-none ${full ? 'h-full pt-[env(safe-area-inset-top)]' : 'max-h-[88%] rounded-t-3xl'}`}
+      >
+        <div className="flex items-center gap-2 py-2 pr-2 pl-4">
+          <h2 className="min-w-0 flex-1 py-1 text-xl">{title}</h2>
+          <IconButton label="Close" onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
+        </div>
+        <div className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">{children}</div>
+      </m.div>
+    </dialog>
+  )
+}
+
+export function ConfirmSheet({ title, children, confirmLabel, cancelLabel = 'Keep it', tone = 'danger', busy, error, onConfirm, onClose }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="text-soft">{children}</p>
+        <ErrorNote>{error}</ErrorNote>
+        <div className="grid grid-cols-2 gap-3 pb-1">
+          <Button tone="plain" onClick={onClose}>{cancelLabel}</Button>
+          <Button tone={tone} busy={busy} onClick={() => onConfirm()}>{error ? 'Try again' : confirmLabel}</Button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
