@@ -103,7 +103,7 @@ function Countdown({ rest, sound, timer, idle, beside }) {
   const small = 'min-h-12 rounded-xl px-1 font-display font-semibold active:bg-ink/10'
   return (
     <div className="flex items-center gap-2">
-      <div className="relative flex min-w-0 flex-1 items-center overflow-hidden rounded-2xl border border-line bg-card">
+      <div className="relative flex min-w-0 flex-1 items-center overflow-hidden panel">
         <span aria-hidden className="absolute inset-y-0 left-0 w-full origin-left bg-butter" style={{ transform: `scaleX(${restShare(rest, now)})` }} />
         <button type="button" aria-label="15 seconds less" onClick={() => timer.adjust(-15)} className={`relative w-13 ${small}`}>−15</button>
         <span role="timer" aria-label="Rest" className="relative flex-1 text-center leading-none">

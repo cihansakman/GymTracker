@@ -242,7 +242,7 @@ function SessionView({ session, apply, reload, loadError }) {
         <div className={logging ? 'space-y-2.5' : 'space-y-3'}>
           {!session.exercises.length && (logging
             ? <StartingPoint session={session} onAdd={addExercise} onSearch={() => setSheet('add')} />
-            : <p className="rounded-2xl border border-line bg-card p-5"><span className="block font-display text-lg font-semibold">You showed up</span><span className="text-soft">Nothing was written down here. If you remember the sets, you can still add them.</span></p>
+            : <p className="panel p-5"><span className="block font-display text-lg font-semibold">You showed up</span><span className="text-soft">Nothing was written down here. If you remember the sets, you can still add them.</span></p>
           )}
           {shown.map((item, i) => (
             <div key={item.id} ref={openId === item.id ? focused : null} className="scroll-mt-24 scroll-mb-32">

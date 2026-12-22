@@ -21,7 +21,7 @@ export default function Users() {
       {!users && !error && <SkeletonCards label="Loading users" heights={['h-32', 'h-32', 'h-32']} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {users?.map((u) => (
-          <li key={u.id} className="flex flex-col rounded-2xl border border-line bg-card p-4">
+          <li key={u.id} className="flex flex-col panel p-4">
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1 font-display text-lg leading-tight font-bold break-words">{u.name}</p>
               {(u.is_admin || u.id === me.id) && <span className="shrink-0 rounded-md bg-oat-deep px-2 py-0.5 text-sm font-semibold">{u.id === me.id ? 'You' : 'Admin'}</span>}

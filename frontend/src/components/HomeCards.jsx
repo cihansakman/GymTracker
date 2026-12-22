@@ -51,7 +51,7 @@ export function Insights({ insights, active }) {
           const Icon = INSIGHT_ICONS[item.kind] || CalendarIcon
           const target = item.link && insightTarget(item.link, active)
           return (
-            <li key={`${item.kind}-${item.title}`} className={`gap-3 rounded-2xl border border-line bg-card p-3 pb-1.5 md:last:odd:col-span-2 xl:last:odd:col-span-1 ${i > 1 && !all ? 'hidden md:flex' : 'flex'}`}>
+            <li key={`${item.kind}-${item.title}`} className={`gap-3 panel p-3 pb-1.5 md:last:odd:col-span-2 xl:last:odd:col-span-1 ${i > 1 && !all ? 'hidden md:flex' : 'flex'}`}>
               <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${INSIGHT_TONES[item.tone]}`}><Icon /></span>
               <div className="flex min-w-0 flex-1 flex-col pb-1.5">
                 <h3 className="text-[1.05rem] leading-snug">{item.title}</h3>

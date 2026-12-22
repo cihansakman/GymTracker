@@ -12,7 +12,7 @@ const share = (n) => `calc(var(--size) * ${n})`
 const Plates = ({ className }) => (
   <span className={`absolute flex -translate-y-1/2 items-center gap-1 ${className}`} style={{ top: share((barTop + barEnd) / 2) }}>
     <span className="w-6 rounded-md bg-main lg:w-9" style={{ height: share(0.62) }} />
-    <span className="w-4 rounded-md bg-card lg:w-6" style={{ height: share(0.44) }} />
+    <span className="w-4 rounded-md bg-[#d8d2c5] lg:w-6" style={{ height: share(0.44) }} />
   </span>
 )
 

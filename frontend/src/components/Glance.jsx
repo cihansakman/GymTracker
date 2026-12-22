@@ -17,7 +17,7 @@ export default function Glance({ session, sets, rest, onRest, onExpired }) {
   const live = !session.ended_at
   return (
     <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 bg-oat px-4 py-1.5 lg:static lg:mx-0 lg:p-0">
-      <div className="overflow-hidden rounded-2xl border border-line bg-card">
+      <div className="overflow-hidden panel">
         <dl className={`grid min-h-13 gap-x-3 pl-3.5 ${live ? 'grid-cols-[1fr_1fr_auto]' : session.calories ? 'grid-cols-3' : 'grid-cols-2'} lg:grid-cols-2 lg:gap-y-2 lg:py-3`}>
           <Cell value={sets} label="Sets" />
           {!live && session.calories && <Cell value={`~${session.calories}`} label="Calories" />}

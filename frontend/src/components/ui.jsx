@@ -85,7 +85,7 @@ export const SkeletonCards = ({ label, heights = ['h-40'], className = 'space-y-
 /** A titled block. `more` is an optional { to, label } link in the header. */
 export function Card({ title, more, className = '', children }) {
   return (
-    <section className={`rounded-2xl border border-line bg-card p-4 ${className}`}>
+    <section className={`panel p-4 ${className}`}>
       {title && (
         <header className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-[1.2rem] leading-tight">{title}</h2>

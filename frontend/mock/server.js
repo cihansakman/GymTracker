@@ -15,9 +15,9 @@ const MOODS = ['beast', 'strong', 'energetic', 'calm', 'tired', 'sore']
 let nextId = 1000
 const id = () => nextId++
 const categories = [
-  ['full-body', 'Full Body', '#BA88F7'], ['upper-body', 'Upper Body', '#5E8FBA'], ['lower-body', 'Lower Body', '#9CB533'],
-  ['chest', 'Chest', '#F59C88'], ['back', 'Back', '#5FC6BE'], ['shoulders', 'Shoulders', '#F2C935'], ['arms', 'Arms', '#CF5D8A'],
-  ['legs', 'Legs', '#C47600'], ['core', 'Core', '#84E5A0'], ['cardio', 'Cardio', '#EDB9F2'],
+  ['full-body', 'Full Body', '#B29EF6'], ['upper-body', 'Upper Body', '#4B92D3'], ['lower-body', 'Lower Body', '#A4AD41'],
+  ['chest', 'Chest', '#EE9990'], ['back', 'Back', '#5AC2C0'], ['shoulders', 'Shoulders', '#FED067'], ['arms', 'Arms', '#C16B9A'],
+  ['legs', 'Legs', '#C37626'], ['core', 'Core', '#A6E5B4'], ['cardio', 'Cardio', '#F0C2F0'],
 ].map(([slug, name, color_hex], i) => ({ id: i + 1, slug, name, color_hex }))
 const bySlug = Object.fromEntries(categories.map((c) => [c.slug, c]))
 const INCLUDES = { 'upper-body': ['chest', 'back', 'shoulders', 'arms'], 'lower-body': ['legs'] }

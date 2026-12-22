@@ -77,7 +77,7 @@ function Editor({ routine, id, categories }) {
             <h2 className="mb-2 text-xl">Exercises</h2>
             <ol className="space-y-2.5">
               {items.map(({ exercise, target_sets: target }, i) => (
-                <li key={exercise.id} className="rounded-2xl border border-line bg-card pb-1.5 pl-3">
+                <li key={exercise.id} className="panel pb-1.5 pl-3">
                   <div className="flex items-center gap-2">
                     <span className="w-5 shrink-0 font-display font-bold text-soft">{i + 1}</span>
                     <span className="min-w-0 flex-1 py-2 leading-snug font-semibold">{exercise.name}</span>

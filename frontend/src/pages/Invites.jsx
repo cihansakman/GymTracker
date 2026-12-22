@@ -41,7 +41,7 @@ export default function Invites() {
       {invites?.length === 0 && <EmptyCard title="Train together"><p>Codes you create show up here, ready to copy and send. You can also see who has joined.</p></EmptyCard>}
       <ul className="space-y-3">
         {invites?.map((invite) => (
-          <li key={invite.id} className="rounded-2xl border border-line bg-card p-3.5">
+          <li key={invite.id} className="panel p-3.5">
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1 font-semibold break-words">{invite.email}</p>
               <span className={`shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold ${invite.used_at ? 'bg-oat-deep' : 'bg-butter-pale'}`}>{invite.used_at ? 'Used' : 'Not used yet'}</span>

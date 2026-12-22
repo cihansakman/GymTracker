@@ -42,7 +42,7 @@ export default function MonthCalendar({ categories }) {
   const trained = Object.keys(days).length
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-2">
+    <section className="panel p-2">
       <header className="flex items-center pt-1 pl-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-[1.2rem] leading-tight">{formatMonth(year, month)} <span className="font-medium text-soft">{year}</span></h2>
@@ -84,7 +84,7 @@ const linkKey = 'key flex min-h-12 items-center justify-center rounded-2xl px-4 
 function DaySession({ summary: s }) {
   const { data, error, reload } = useLoad(() => api.get(`/sessions/${s.id}`), [s.id])
   return (
-    <li className="rounded-2xl border border-line bg-card p-3">
+    <li className="panel p-3">
       <div className="flex items-center gap-3">
         <Animal mood={s.mood} className="size-14" />
         <div className="min-w-0 flex-1">

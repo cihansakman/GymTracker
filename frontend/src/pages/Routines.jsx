@@ -27,7 +27,7 @@ export default function Routines() {
       )}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data?.map((r) => (
-          <li key={r.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-card p-4">
+          <li key={r.id} className="flex flex-col justify-between gap-4 panel p-4">
             <RoutineText routine={r} />
             <div className="grid grid-cols-2 gap-2.5">
               <Link to={`/routines/${r.id}`} aria-label={`Edit ${r.name}`} className={`${key} border border-line bg-card`}>Edit</Link>

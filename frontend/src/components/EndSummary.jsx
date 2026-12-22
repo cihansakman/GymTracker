@@ -46,7 +46,7 @@ export default function EndSummary({ session, cut, onClose }) {
           </ul>
         )}
         {beaten > 0 && <p>{countText(beaten, 'set')} {cut ? 'held or beat' : 'beat'} last time.</p>}
-        <dl className="grid w-full grid-cols-3 rounded-2xl border border-line bg-card py-3">
+        <dl className="grid w-full grid-cols-3 panel py-3">
           {stats.map(([value, label]) => (
             <div key={label} className="flex flex-col-reverse">
               <dt className="text-sm text-soft">{label}</dt>

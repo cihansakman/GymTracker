@@ -93,7 +93,7 @@ export function StartingPoint({ session, onAdd, onSearch }) {
 
   return (
     <div className="space-y-4">
-      <section className="overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-main-pale to-card px-4 pt-6 pb-4 shadow-[0_6px_18px_rgb(45_34_48/0.08)]">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-b from-main-pale to-card px-4 pt-6 pb-4 shadow-[0_6px_18px_rgb(45_34_48/0.08)]">
         <Barbell categories={session.categories} />
         <h2 className="mt-5 text-center text-[1.75rem] leading-[1.1]">{session.categories.length === 1 ? `${what} day` : what}</h2>
         <p className="mt-1 text-center text-soft">{session.ended_at ? 'What did you do first?' : 'The bar is loaded. Begin with:'}</p>

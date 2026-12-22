@@ -4,16 +4,16 @@
   --font-sans: 'Onest Variable', ui-rounded, system-ui, sans-serif;
   --font-display: 'Gabarito Variable', ui-rounded, system-ui, sans-serif;
 
-  --color-oat: #efece4;
-  --color-oat-deep: #e3ded2;
-  --color-card: #fbfaf6;
-  --color-line: #d8d2c5;
+  --color-oat: #f7f6f3;
+  --color-oat-deep: #ebe8e1;
+  --color-card: #ffffff;
+  --color-line: #dedad2;
   --color-ink: #2d2230;
   --color-soft: #665a69;
   /* The one main colour: primary actions, selected states and chart highlights. Change these three to change it. */
   --color-main: #a11d33;
   --color-main-deep: #741020;
-  --color-main-pale: #f8dfe3;
+  --color-main-pale: #fbecee;
   --color-mute: #a39b8e; /* quiet bars in charts */
   --color-butter: #f5cf6b;
   --color-butter-pale: #fbeec5;
@@ -85,6 +85,13 @@
   @media (width >= 48rem) {
     padding-inline: 1.5rem;
   }
+}
+
+/* A white block on the page, lifted by a soft shadow instead of a border. */
+@utility panel {
+  border-radius: 1rem;
+  background: var(--color-card);
+  box-shadow: 0 1px 2px rgb(45 34 48 / 0.06), 0 4px 16px rgb(45 34 48 / 0.06);
 }
 
 @utility bottom-bar {

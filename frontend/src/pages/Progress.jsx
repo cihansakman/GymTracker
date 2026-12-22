@@ -57,7 +57,7 @@ function LoggedList({ logged, selected }) {
             <Link
               to={`/progress/${exercise.id}`}
               aria-current={selected === exercise.id || undefined}
-              className={`flex h-full min-h-18 items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${selected === exercise.id ? 'border-main bg-main-pale' : 'border-line bg-card'}`}
+              className={`flex h-full min-h-18 items-center gap-3 px-3.5 py-2.5 ${selected === exercise.id ? 'rounded-2xl bg-main-pale ring-1 ring-main' : 'panel'}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block leading-snug font-semibold">{exercise.name}</span>
