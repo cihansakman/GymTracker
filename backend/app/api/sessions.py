@@ -50,7 +50,7 @@ from app.schemas.sessions import (
     SetOut,
 )
 from app.schemas.types import PathId
-from app.stats.queries import load_best_sets, load_previous
+from app.stats.queries import load_best_sets, load_calories, load_previous
 
 MAX_LENGTH = timedelta(minutes=settings.session_max_minutes)
 MAX_RANGE_DAYS = 62
@@ -187,9 +187,13 @@ async def load_entries(
 
 async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
     categories = await load_categories(db, WorkoutSessionCategory.session_id, [workout.id])
+    calories = []
+    if workout.ended_at is not None:
+        calories = await load_calories(db, workout.user_id, WorkoutSession.id == workout.id)
     return SessionOut(
         **workout.model_dump(exclude={"user_id"}),
         auto_end_at=workout.started_at + MAX_LENGTH,
+        calories=(calories[0][1] or None) if calories else None,
         categories=categories[workout.id],
         exercises=await load_entries(db, workout),
     )

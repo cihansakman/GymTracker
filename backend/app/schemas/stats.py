@@ -14,8 +14,8 @@ class WeekProgress(Output):
 class MonthTotals(Output):
     sessions: int
     sessions_previous: int
-    volume_kg: float
-    volume_kg_previous: float
+    calories: int | None
+    calories_previous: int | None
     sets: int
     minutes: int
 
@@ -23,8 +23,9 @@ class MonthTotals(Output):
 class WeekTotals(Output):
     start: Date
     sessions: int
-    volume_kg: float
+    calories: int | None
     sets: int
+    minutes: int
 
 
 class CategorySets(Output):
@@ -96,7 +97,6 @@ class ExercisePoint(Output):
     session_id: int
     top_weight_kg: float | None
     e1rm_kg: float | None
-    volume_kg: float | None
     reps: int
     duration_s: int | None
     distance_m: int | None

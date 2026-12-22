@@ -90,6 +90,7 @@ class SessionBase(Output):
 
 class SessionOut(SessionBase):
     auto_end_at: datetime
+    calories: int | None
     notes: str | None
     exercises: list[SessionExerciseOut]
 

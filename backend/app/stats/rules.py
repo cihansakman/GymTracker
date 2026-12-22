@@ -4,6 +4,7 @@
 """
 
 import calendar
+from bisect import bisect_right
 from collections.abc import Sequence
 from datetime import date as Date
 from datetime import timedelta
@@ -19,6 +20,10 @@ RECORDS_SHOWN = 5
 PLATEAU_DAYS = 42
 PLATEAU_RECENT_DAYS = 21
 PLATEAU_SESSIONS = 4
+# MET values: energy use as a multiple of resting, about 1 kcal per kg and hour. Weights include
+# the rest between sets.
+MET_WEIGHTS = 3.5
+MET_CARDIO = 7
 
 
 class Day(NamedTuple):
@@ -28,7 +33,7 @@ class Day(NamedTuple):
     sessions: int
     minutes: float = 0
     sets: int = 0
-    volume_kg: Decimal = Decimal(0)
+    calories: int = 0
 
 
 class Lift(NamedTuple):
@@ -51,6 +56,21 @@ class Lift(NamedTuple):
 class Weight(NamedTuple):
     date: Date
     weight_kg: Decimal
+
+
+def weight_on(weights: Sequence[Weight], day: Date) -> Decimal | None:
+    """The latest weight up to that day, or else the first one after it. Expects oldest first."""
+    if not weights:
+        return None
+    later = bisect_right(weights, day, key=lambda weight: weight.date)
+    return weights[max(later - 1, 0)].weight_kg
+
+
+def estimate_calories(weight_kg: Decimal, seconds: float, cardio_seconds: float) -> int:
+    """A rough estimate, so rounded to tens."""
+    cardio = min(cardio_seconds, seconds)
+    hours = (MET_CARDIO * cardio + MET_WEIGHTS * (seconds - cardio)) / 3600
+    return round(float(weight_kg) * hours / 10) * 10
 
 
 def days_since(day: Date, today: Date) -> int:
@@ -94,8 +114,8 @@ def month_totals(days: Sequence[Day], today: Date) -> MonthTotals:
     return MonthTotals(
         sessions=sum(day.sessions for day in current),
         sessions_previous=sum(day.sessions for day in previous),
-        volume_kg=sum(day.volume_kg for day in current),
-        volume_kg_previous=sum(day.volume_kg for day in previous),
+        calories=sum(day.calories for day in current) or None,
+        calories_previous=sum(day.calories for day in previous) or None,
         sets=sum(day.sets for day in current),
         minutes=round(sum(day.minutes for day in current)),
     )
@@ -110,8 +130,9 @@ def week_totals(days: Sequence[Day], today: Date) -> list[WeekTotals]:
             WeekTotals(
                 start=start,
                 sessions=sum(day.sessions for day in week),
-                volume_kg=sum(day.volume_kg for day in week),
+                calories=sum(day.calories for day in week) or None,
                 sets=sum(day.sets for day in week),
+                minutes=round(sum(day.minutes for day in week)),
             )
         )
     return totals

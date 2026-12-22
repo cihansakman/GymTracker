@@ -1,11 +1,12 @@
 """Statistics routes. Queries aggregate in SQL; the rules are in app.stats."""
 
+from collections import Counter
 from datetime import date as Date
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import Float, extract, func
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy import Float, Integer, extract, func
+from sqlalchemy.dialects.postgresql import ARRAY, aggregate_order_by, distinct_on
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -34,8 +35,8 @@ from app.stats.queries import (
     BEST_FIRST,
     E1RM,
     IS_WEIGHTED,
-    VOLUME,
     load_best_sets,
+    load_calories,
     working_sets,
 )
 
@@ -46,7 +47,7 @@ CATEGORY_LOOKBACK_DAYS = 60
 
 
 async def load_days(db: AsyncSession, user_id: int, today: Date) -> list[rules.Day]:
-    """All training days, oldest first. Volume and sets only as far back as they are shown."""
+    """All training days, oldest first. Calories and sets only as far back as they are shown."""
     seconds = extract(
         "epoch", func.coalesce(WorkoutSession.ended_at, func.now()) - WorkoutSession.started_at
     )
@@ -64,19 +65,21 @@ async def load_days(db: AsyncSession, user_id: int, today: Date) -> list[rules.D
         rules.previous_month(today)[0],
         rules.week_start(today) - (rules.WEEKS_SHOWN - 1) * rules.WEEK,
     )
-    rows = await db.exec(
-        working_sets(
-            user_id,
-            WorkoutSession.date,
-            func.count(WorkoutSet.id),
-            func.coalesce(func.sum(VOLUME), 0),
-        )
-        .where(WorkoutSession.date.between(since, today))
-        .group_by(WorkoutSession.date)
+    shown = WorkoutSession.date.between(since, today)
+    sets = dict(
+        (
+            await db.exec(
+                working_sets(user_id, WorkoutSession.date, func.count(WorkoutSet.id))
+                .where(shown)
+                .group_by(WorkoutSession.date)
+            )
+        ).all()
     )
-    logged = {day: (sets, volume) for day, sets, volume in rows}
+    calories = Counter()
+    for day, burned in await load_calories(db, user_id, shown):
+        calories[day] += burned
     return [
-        rules.Day(day, sessions, float(length) / 60, *logged.get(day, (0, 0)))
+        rules.Day(day, sessions, float(length) / 60, sets.get(day, 0), calories[day])
         for day, sessions, length in days
     ]
 
@@ -192,6 +195,16 @@ async def get_overview(today: Date, user: CurrentUser, db: DB) -> Overview:
 @router.get("/exercises")
 async def list_logged_exercises(user: CurrentUser, db: DB) -> list[ExerciseSummary]:
     last_date = func.max(WorkoutSession.date)
+    # Its place in the latest session, as the one added last comes first.
+    last_position = func.array_agg(
+        aggregate_order_by(
+            SessionExercise.position,
+            WorkoutSession.date.desc(),
+            WorkoutSession.started_at.desc(),
+            SessionExercise.position.desc(),
+        ),
+        type_=ARRAY(Integer),
+    )[1]
     rows = (
         await db.exec(
             working_sets(
@@ -202,7 +215,11 @@ async def list_logged_exercises(user: CurrentUser, db: DB) -> list[ExerciseSumma
                 last_date,
             )
             .group_by(Exercise.id)
-            .order_by(last_date.desc(), func.max(WorkoutSession.started_at).desc(), Exercise.name)
+            .order_by(
+                last_date.desc(),
+                func.max(WorkoutSession.started_at).desc(),
+                last_position.desc(),
+            )
         )
     ).all()
     best = await load_best_sets(db, user.id)
@@ -228,7 +245,6 @@ async def get_exercise_progress(exercise_id: PathId, user: CurrentUser, db: DB) 
                 WorkoutSession.id.label("session_id"),
                 func.max(WorkoutSet.weight_kg).label("top_weight_kg"),
                 func.max(E1RM).label("e1rm_kg"),
-                func.sum(VOLUME).label("volume_kg"),
                 func.coalesce(func.sum(WorkoutSet.reps), 0).label("reps"),
                 func.sum(WorkoutSet.duration_s).label("duration_s"),
                 func.sum(WorkoutSet.distance_m).label("distance_m"),

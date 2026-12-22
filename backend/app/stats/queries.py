@@ -1,18 +1,26 @@
 """Queries on logged sets, shared by the statistics and session routes."""
 
 from collections.abc import Collection
+from datetime import date as Date
 
-from sqlalchemy import and_, case, func
+from sqlalchemy import Float, and_, case, extract, func
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.models import Exercise, SessionExercise, TrackingType, WorkoutSession, WorkoutSet
+from app.models import (
+    BodyMeasurement,
+    Exercise,
+    SessionExercise,
+    TrackingType,
+    WorkoutSession,
+    WorkoutSet,
+)
 from app.schemas.sessions import PreviousOut, SetOut
 from app.schemas.stats import BestSet
+from app.stats import rules
 
 IS_WEIGHTED = Exercise.tracking_type == TrackingType.weight_reps
-VOLUME = case((IS_WEIGHTED, WorkoutSet.weight_kg * WorkoutSet.reps))
 E1RM = case(
     (and_(IS_WEIGHTED, WorkoutSet.reps == 1), WorkoutSet.weight_kg),
     (
@@ -64,6 +72,33 @@ async def load_best_sets(db: AsyncSession, user_id: int, *filters) -> dict[int, 
         .order_by(SessionExercise.exercise_id, *BEST_FIRST)
     )
     return {row.exercise_id: BestSet.model_validate(row) for row in rows}
+
+
+async def load_calories(db: AsyncSession, user_id: int, *filters) -> list[tuple[Date, int]]:
+    """Date and estimated calories of each ended session with working sets.
+
+    Empty without a body weight, as there is nothing to estimate from.
+    """
+    weights = await db.exec(
+        select(BodyMeasurement.date, BodyMeasurement.weight_kg)
+        .where(BodyMeasurement.user_id == user_id, BodyMeasurement.weight_kg.is_not(None))
+        .order_by(BodyMeasurement.date)
+    )
+    weights = [rules.Weight(*row) for row in weights]
+    if not weights:
+        return []
+    length = extract("epoch", WorkoutSession.ended_at - WorkoutSession.started_at)
+    is_cardio = Exercise.tracking_type == TrackingType.distance_duration
+    cardio = func.coalesce(func.sum(WorkoutSet.duration_s).filter(is_cardio), 0)
+    rows = await db.exec(
+        working_sets(user_id, WorkoutSession.date, length.cast(Float), cardio)
+        .where(WorkoutSession.ended_at.is_not(None), *filters)
+        .group_by(WorkoutSession.id)
+    )
+    return [
+        (day, rules.estimate_calories(rules.weight_on(weights, day), seconds, cardio_seconds))
+        for day, seconds, cardio_seconds in rows
+    ]
 
 
 async def load_previous(

@@ -28,15 +28,17 @@ async def test_empty_account(client, alice, today):
     overview = await get(client, alice, f"overview?today={today}")
     weeks = overview.pop("weeks")
     assert len(weeks) == 8
-    assert all((w["sessions"], w["volume_kg"], w["sets"]) == (0, 0, 0) for w in weeks)
+    assert all(
+        (w["sessions"], w["calories"], w["sets"], w["minutes"]) == (0, None, 0, 0) for w in weeks
+    )
     assert overview == {
         "week": {"days_trained": 0, "goal": 3, "dates": []},
         "streak_weeks": 0,
         "month": {
             "sessions": 0,
             "sessions_previous": 0,
-            "volume_kg": 0,
-            "volume_kg_previous": 0,
+            "calories": None,
+            "calories_previous": None,
             "sets": 0,
             "minutes": 0,
         },
@@ -85,12 +87,14 @@ async def test_overview(client, alice, bob, exercises, today):
     assert overview["week"] == {"days_trained": 1, "goal": 3, "dates": [str(today)]}
     month = overview["month"]
     assert (month["sessions"], month["sets"], month["minutes"]) == (1, 5, 60)
-    assert month["volume_kg"] == 80 * 6 + 60 * 10 + 90
+    # 50 minutes of weights and 10 of running at 81.5 kg
+    assert month["calories"] == 330
     assert overview["weeks"][-1] == {
         "start": str(today - timedelta(days=today.weekday())),
         "sessions": 1,
-        "volume_kg": 1170,
+        "calories": 330,
         "sets": 5,
+        "minutes": 60,
     }
     assert [(c["category"]["slug"], c["sets"]) for c in overview["categories"]] == [
         ("chest", 3),
@@ -169,7 +173,7 @@ async def test_overview_stays_small_with_two_years_of_data(client, alice, exerci
     event.listen(engine.sync_engine, "before_cursor_execute", count)
     try:
         overview = await get(client, alice, f"overview?today={today}")
-        assert len(statements) <= 7
+        assert len(statements) <= 9
         statements.clear()
         assert len(await get(client, alice, "exercises")) == 3
         assert len(statements) <= 4
@@ -207,8 +211,8 @@ async def test_exercise_progress(client, alice, bob, exercises, today):
     )
     listed = await get(client, alice, "exercises")
     assert [(e["exercise"]["name"], e["sessions"], e["last_date"]) for e in listed] == [
+        ("Running", 2, str(new)),  # added after the bench press
         ("Barbell Bench Press", 2, str(new)),
-        ("Running", 2, str(new)),
         ("Plank", 1, str(old)),
         ("Pull Up", 1, str(old)),
     ]
@@ -223,23 +227,42 @@ async def test_exercise_progress(client, alice, bob, exercises, today):
     }
 
     progress = await get(client, alice, f"exercises/{bench}")
-    assert progress["exercise"] == listed[0]["exercise"]
-    assert progress["best"] == listed[0]["best"]
+    assert progress["exercise"] == listed[1]["exercise"]
+    assert progress["best"] == listed[1]["best"]
     points = progress["points"]
     assert [p.pop("session_id") > 0 for p in points] == [True, True]
     nothing = {"duration_s": None, "distance_m": None}
     assert points == [
+        nothing | {"date": str(old), "top_weight_kg": 80, "e1rm_kg": 104} | {"reps": 9, "sets": 1},
         nothing
-        | {"date": str(old), "top_weight_kg": 80, "e1rm_kg": 104, "volume_kg": 720}
-        | {"reps": 9, "sets": 1},
-        nothing
-        | {"date": str(new), "top_weight_kg": 100, "e1rm_kg": 100, "volume_kg": 1150}
+        | {"date": str(new), "top_weight_kg": 100, "e1rm_kg": 100}
         | {"reps": 16, "sets": 2},
     ]
     [_, latest] = (await get(client, alice, f"exercises/{run}"))["points"]
     assert (latest["duration_s"], latest["distance_m"]) == (10800, 5000)
-    assert (latest["reps"], latest["volume_kg"], latest["e1rm_kg"]) == (0, None, None)
+    assert (latest["reps"], latest["e1rm_kg"]) == (0, None)
 
     assert await get(client, bob, "exercises") == []
     response = await client.get(f"/stats/exercises/{bench}", headers=bob.headers)
     assert response.status_code == 404
+
+
+async def test_calories_need_a_body_weight(client, alice, exercises, today):
+    await log_sessions(alice.id, [(today, {exercises["Barbell Bench Press"]: [lift(80, 5)]})])
+    listed = await client.get(f"/sessions?from={today}&to={today}", headers=alice.headers)
+    path = f"/sessions/{listed.json()[0]['id']}"
+    assert (await client.get(path, headers=alice.headers)).json()["calories"] is None
+    async with SessionLocal() as db:
+        db.add(BodyMeasurement(user_id=alice.id, date=today, weight_kg=80))
+        await db.commit()
+    assert (await client.get(path, headers=alice.headers)).json()["calories"] == 280
+
+
+async def test_latest_added_exercise_is_listed_first(client, alice, exercises, today):
+    bench, pull = exercises["Barbell Bench Press"], exercises["Pull Up"]
+    await log_sessions(alice.id, [(today, {pull: [{"reps": 8}], bench: [lift(80, 5)]})])
+    listed = await get(client, alice, "exercises")
+    assert [item["exercise"]["id"] for item in listed] == [bench, pull]
+    await log_sessions(alice.id, [(today - timedelta(days=1), {pull: [{"reps": 9}]})])
+    listed = await get(client, alice, "exercises")
+    assert [item["exercise"]["id"] for item in listed] == [bench, pull]

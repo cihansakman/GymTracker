@@ -13,7 +13,7 @@ Set             {id, set_number, weight_kg|null, reps|null, duration_s|null, dis
 SessionExercise {id, position, target_sets|null, exercise: Exercise, sets: Set[], previous: Previous|null, best: BestSet|null}
 Previous        {session_id, date, sets: Set[]}   // the latest earlier session with working sets of this exercise; warm-ups left out
 Routine         {id, name, last_used_on|null, categories: Category[], exercises: [{exercise: Exercise, target_sets|null}]}
-Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, notes|null, categories: Category[], exercises: SessionExercise[]}
+Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, calories|null, notes|null, categories: Category[], exercises: SessionExercise[]}
 SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count}
 ```
 `mood`: beast, strong, energetic, calm, tired, sore.
@@ -108,15 +108,15 @@ Measurement {id, date, weight_kg|null, body_fat_pct|null, chest_cm|null, waist_c
 - Bounds: weight_kg 20..400, body_fat_pct 2..70, the rest 10..300.
 
 ## Statistics
-Computed from the user's own data. `today` is the user's local date (within 1 day of UTC). Weeks start on Monday. Warm-up sets never count. Volume is `weight_kg * reps` as logged, for `weight_reps` sets only. e1RM is Epley: `weight * (1 + reps / 30)`, or the weight itself for 1 rep; only `weight_reps` sets of at most 12 reps.
+Computed from the user's own data. `today` is the user's local date (within 1 day of UTC). Weeks start on Monday. Warm-up sets never count. `calories` is a rough estimate for ended sessions with working sets: body weight * hours * 7 for logged cardio time and * 3.5 for the rest, rounded to tens per session. It uses the latest weight up to that day, or else the first one after it, and is null when there is nothing to estimate from. e1RM is Epley: `weight * (1 + reps / 30)`, or the weight itself for 1 rep; only `weight_reps` sets of at most 12 reps.
 
 ```
 GET /stats/overview?today=  ->
 {
   week: {days_trained, goal, dates: [date]},
   streak_weeks,                                  // weeks in a row that met the goal; the current week counts once met and never breaks it
-  month: {sessions, sessions_previous, volume_kg, volume_kg_previous, sets, minutes},   // previous = same days of last month
-  weeks: [{start, sessions, volume_kg, sets}],   // last 8 weeks, oldest first, empty weeks included
+  month: {sessions, sessions_previous, calories|null, calories_previous|null, sets, minutes},   // previous = same days of last month
+  weeks: [{start, sessions, calories|null, sets, minutes}],   // last 8 weeks, oldest first, empty weeks included
   categories: [{category: Category, sets}],      // working sets by exercise category, last 28 days, most first
   records: [{exercise_id, name, weight_kg, reps, e1rm_kg, previous_e1rm_kg, date, session_id}],  // last 30 days, newest first, max 5
   body: {date, weight_kg, change_kg|null, change_days|null} | null,   // latest weight, change against the one closest to 30 days before it (at least 7 days apart)
@@ -125,8 +125,8 @@ GET /stats/overview?today=  ->
 }
 Insight {kind, tone: "praise"|"nudge"|"warning", title, text, link: {to: "start"|"body"|"exercise", exercise_id|null} | null}
 
-GET /stats/exercises  ->  [{exercise: Exercise, sessions, last_date, best: BestSet|null}]   // logged by the user, latest first
-GET /stats/exercises/{id}  ->  {exercise: Exercise, best: BestSet|null, points: [{date, session_id, top_weight_kg|null, e1rm_kg|null, volume_kg|null, reps, duration_s|null, distance_m|null, sets}]}   // one per session, oldest first; 404 if never logged
+GET /stats/exercises  ->  [{exercise: Exercise, sessions, last_date, best: BestSet|null}]   // logged by the user, latest added first
+GET /stats/exercises/{id}  ->  {exercise: Exercise, best: BestSet|null, points: [{date, session_id, top_weight_kg|null, e1rm_kg|null, reps, duration_s|null, distance_m|null, sets}]}   // one per session, oldest first; 404 if never logged
 BestSet {weight_kg|null, reps|null, duration_s|null, distance_m|null, e1rm_kg|null, date}
 ```
 

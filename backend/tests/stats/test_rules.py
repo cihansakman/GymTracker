@@ -8,6 +8,7 @@ from app.stats.rules import (
     Lift,
     Weight,
     body_change,
+    estimate_calories,
     find_plateau,
     find_records,
     month_totals,
@@ -15,6 +16,7 @@ from app.stats.rules import (
     streak_weeks,
     week_progress,
     week_totals,
+    weight_on,
 )
 
 TODAY = date(2026, 12, 23)  # a Wednesday
@@ -72,16 +74,29 @@ def test_previous_month(today, expected):
 
 def test_month_totals():
     days = [
-        Day(date(2026, 11, 24), 1, 60, 9, Decimal(900)),  # after the same days of last month
-        Day(date(2026, 11, 23), 1, 60, 5, Decimal(500)),
-        Day(date(2026, 11, 1), 1, 60, 5, Decimal("0.5")),
-        Day(date(2026, 12, 1), 2, 50.4, 7, Decimal(70)),
-        Day(TODAY, 1, 10.2, 1, Decimal(10)),
+        Day(date(2026, 11, 24), 1, 60, 9, 900),  # after the same days of last month
+        Day(date(2026, 11, 23), 1, 60, 5, 500),
+        Day(date(2026, 11, 1), 1, 60, 5, 50),
+        Day(date(2026, 12, 1), 2, 50.4, 7, 70),
+        Day(TODAY, 1, 10.2, 1, 10),
     ]
     month = month_totals(days, TODAY)
     assert (month.sessions, month.sessions_previous) == (3, 2)
-    assert (month.volume_kg, month.volume_kg_previous) == (80, 500.5)
+    assert (month.calories, month.calories_previous) == (80, 550)
     assert (month.sets, month.minutes) == (8, 61)
+
+
+def test_calories():
+    assert estimate_calories(Decimal(80), 3600, 0) == 280
+    assert estimate_calories(Decimal(80), 3600, 1800) == 420
+    assert estimate_calories(Decimal(80), 3600, 9000) == 560  # not longer than the session
+
+
+def test_weight_on():
+    weights = [Weight(ago(20), Decimal(80)), Weight(ago(10), Decimal(82))]
+    days = (30, 20, 11, 10, 0)
+    assert [weight_on(weights, ago(n)) for n in days] == [80, 80, 80, 82, 82]
+    assert weight_on([], TODAY) is None
 
 
 def test_week_totals():
