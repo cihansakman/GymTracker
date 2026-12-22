@@ -1,12 +1,13 @@
 from datetime import date as Date
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from app.models import Mood
 from app.schemas.exercises import CategoryOut, ExerciseOut
+from app.schemas.stats import BestSet
 from app.schemas.types import Id, Input, Output, Text
 
 CategoryIds = Annotated[list[Id], Field(min_length=1, max_length=50)]
@@ -15,7 +16,19 @@ CategoryIds = Annotated[list[Id], Field(min_length=1, max_length=50)]
 class SessionIn(Input):
     date: Date
     mood: Mood | None = None
-    category_ids: CategoryIds
+    category_ids: CategoryIds | None = None
+    routine_id: Id | None = None
+
+    @model_validator(mode="after")
+    def _needs_a_plan(self) -> Self:
+        if self.category_ids is None and self.routine_id is None:
+            raise ValueError("choose a category or a routine")
+        return self
+
+
+class PastSessionIn(SessionIn):
+    started_at: AwareDatetime
+    ended_at: AwareDatetime
 
 
 class SessionPatch(Input):
@@ -50,11 +63,20 @@ class SetOut(Output):
     is_warmup: bool
 
 
+class PreviousOut(Output):
+    session_id: int
+    date: Date
+    sets: list[SetOut]
+
+
 class SessionExerciseOut(Output):
     id: int
     position: int
+    target_sets: int | None
     exercise: ExerciseOut
     sets: list[SetOut]
+    previous: PreviousOut | None
+    best: BestSet | None
 
 
 class SessionBase(Output):

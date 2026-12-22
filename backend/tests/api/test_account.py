@@ -6,7 +6,17 @@ from sqlalchemy import func
 from sqlmodel import SQLModel, select
 
 from app.core.db import SessionLocal
-from app.models import BodyMeasurement, Exercise, FavoriteExercise, InviteCode, User, utcnow
+from app.models import (
+    BodyMeasurement,
+    Exercise,
+    FavoriteExercise,
+    InviteCode,
+    Routine,
+    RoutineCategory,
+    RoutineExercise,
+    User,
+    utcnow,
+)
 
 from .conftest import PASSWORD, log_sessions, make_user
 
@@ -152,7 +162,7 @@ async def table_sizes() -> dict[str, int]:
         }
 
 
-async def test_delete_user_removes_everything_they_own(client, admin, bob, exercises):
+async def test_delete_user_removes_everything_they_own(client, admin, bob, exercises, categories):
     async def fill(user_id: int) -> None:
         async with SessionLocal() as db:
             own = Exercise(name="Own", user_id=user_id, tracking_type="weight_reps")
@@ -161,6 +171,12 @@ async def test_delete_user_removes_everything_they_own(client, admin, bob, exerc
             for exercise_id in (own.id, exercises["Plank"]):
                 db.add(FavoriteExercise(user_id=user_id, exercise_id=exercise_id))
             db.add(BodyMeasurement(user_id=user_id, date=utcnow().date(), weight_kg=80))
+            await db.commit()
+            routine = Routine(name="Mine", user_id=user_id)
+            db.add(routine)
+            await db.flush()
+            db.add(RoutineCategory(routine_id=routine.id, category_id=categories["chest"]))
+            db.add(RoutineExercise(routine_id=routine.id, exercise_id=own.id, position=1))
             await db.commit()
         sets = [{"weight_kg": 50, "reps": 5}]
         await log_sessions(user_id, [(utcnow().date(), {own.id: sets})])

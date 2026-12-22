@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Collection
 from datetime import date as Date
 from typing import Annotated
 
@@ -6,12 +8,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from sqlalchemy.orm import InstrumentedAttribute
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.db import get_session
 from app.core.security import read_access_token
 from app.models import User, WorkoutCategory, utcnow
+from app.schemas.exercises import CategoryOut
 
 DB = Annotated[AsyncSession, Depends(get_session)]
 
@@ -63,3 +67,20 @@ async def check_categories(db: AsyncSession, category_ids: set[int]) -> None:
     found = await db.exec(select(WorkoutCategory.id).where(WorkoutCategory.id.in_(category_ids)))
     if set(found) != category_ids:
         raise invalid(("body", "category_ids"), "Unknown category")
+
+
+async def load_categories(
+    db: AsyncSession, owner: InstrumentedAttribute, owner_ids: Collection[int]
+) -> dict[int, list[CategoryOut]]:
+    """Categories per owner id, where owner is a column such as RoutineCategory.routine_id."""
+    link = owner.class_
+    rows = await db.exec(
+        select(owner, WorkoutCategory)
+        .join(WorkoutCategory, WorkoutCategory.id == link.category_id)
+        .where(owner.in_(owner_ids))
+        .order_by(WorkoutCategory.position, WorkoutCategory.id)
+    )
+    categories = defaultdict(list)
+    for owner_id, category in rows:
+        categories[owner_id].append(CategoryOut.model_validate(category))
+    return categories

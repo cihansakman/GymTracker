@@ -129,11 +129,11 @@ async def test_auto_end_on_write(client, alice, start, add, exercises):
     first = await start(alice)
     entry = await add(alice, first["id"])
     await age(first["id"], hours=3)
-    # Too late for another exercise, but existing ones can still be corrected.
+    # Everything can still be corrected afterwards.
     path = f"/sessions/{first['id']}"
     body = {"exercise_id": exercises["Plank"]}
     response = await client.post(f"{path}/exercises", json=body, headers=alice.headers)
-    assert response.status_code == 409
+    assert (response.status_code, response.json()["position"]) == (201, 2)
     [logged] = await add_sets(client, alice, entry, 5)
     changed = await client.put(f"{entry}/sets/{logged['id']}", json=BENCH, headers=alice.headers)
     assert changed.status_code == 200

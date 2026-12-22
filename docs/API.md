@@ -10,7 +10,9 @@ Category        {id, slug, name, color_hex}
 Exercise        {id, name, category_id|null, tracking_type, equipment|null, primary_muscles[], secondary_muscles[], is_common, is_favorite}
 ExerciseDetail  Exercise + {instructions[]}
 Set             {id, set_number, weight_kg|null, reps|null, duration_s|null, distance_m|null, is_warmup}
-SessionExercise {id, position, exercise: Exercise, sets: Set[]}
+SessionExercise {id, position, target_sets|null, exercise: Exercise, sets: Set[], previous: Previous|null, best: BestSet|null}
+Previous        {session_id, date, sets: Set[]}   // the latest earlier session with working sets of this exercise; warm-ups left out
+Routine         {id, name, last_used_on|null, categories: Category[], exercises: [{exercise: Exercise, target_sets|null}]}
 Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, notes|null, categories: Category[], exercises: SessionExercise[]}
 SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count}
 ```
@@ -43,7 +45,8 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | PUT /exercises/{id}/favorite | | 204; also when already a favourite |
 | DELETE /exercises/{id}/favorite | | 204; also when it was none |
 | POST /exercises | `{name, category_id?, tracking_type, equipment?}` | 201 Exercise, private to the user |
-| POST /sessions | `{date, mood?, category_ids: [1+]}` | 201 Session; 409 if one is open; date must be within 1 day of the server's UTC date |
+| POST /sessions | `{date, mood?, category_ids?: [1+], routine_id?}`, at least one of the last two | 201 Session; a routine fills in its exercises, and its categories unless `category_ids` is given; 409 if one is open; date must be within 1 day of the server's UTC date |
+| POST /sessions/past | `{date, started_at, ended_at, mood?, category_ids?, routine_id?}` | 201 Session, already ended; also allowed while another session is open |
 | GET /sessions/active | | Session or `null` |
 | GET /sessions | `from, to` (inclusive, max 62 days) | SessionSummary[] by date, started_at |
 | GET /sessions/{id} | | Session |
@@ -61,9 +64,21 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 - **Order:** exact name, matches in the name, favourites, common exercises, names containing the whole phrase, whole words, then by name. Without `q`: favourites, common exercises, then by name.
 - **Filters:** `upper-body` also returns chest, back, shoulders and arms; `lower-body` also returns legs; `full-body` applies no category filter. `favorites=true` returns only favourites.
 
+## Routines
+| Route | Body | Returns |
+| --- | --- | --- |
+| GET /routines | | Routine[]; last used first, then by name |
+| POST /routines | `{name, category_ids: [1+], exercises: [{exercise_id, target_sets?}]}` | 201 Routine |
+| PUT /routines/{id} | the same, replaces everything | Routine |
+| DELETE /routines/{id} | | 204; sessions made from it stay as they are |
+
+`name` 1..60 characters, 1..30 exercises in the given order (no duplicates), `target_sets` 1..20, at most 50 routines per user (409). Starting or logging a session from a routine sets `last_used_on` to the session's date if that is later.
+
 ## Rules
 - A session open longer than 2 hours is ended with `ended_at = started_at + 2h`. This is applied whenever the user's sessions are read or written, before anything else. `auto_end_at` is always `started_at + 2h`.
-- Exercises can be added only while the session is open (409 otherwise). Existing sets, and new sets on existing exercises, can still be corrected after it ends.
+- Exercises and sets can be added, changed and removed before and after a session ends.
+- `best` is the user's best set of that exercise (as in Statistics) in sessions started before this one, null if there is none. `previous` and `best` are the same whenever a SessionExercise is returned.
+- Past sessions: `ended_at` after `started_at`, at most 6 hours long, not in the future, not more than 2 years ago, and `date` within 1 day of the UTC date of `started_at`. Otherwise 422.
 - Emails are lowercased. Passwords: 8 characters minimum, 72 bytes maximum.
 
 ## Profile and account

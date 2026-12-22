@@ -5,8 +5,8 @@ to one session, which keeps positions and set numbers consistent under concurren
 """
 
 from collections import defaultdict
+from datetime import UTC, datetime, timedelta
 from datetime import date as Date
-from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -15,21 +15,31 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.api.deps import DB, CurrentUser, check_categories, check_near_today, invalid
+from app.api.deps import (
+    DB,
+    CurrentUser,
+    check_categories,
+    check_near_today,
+    invalid,
+    load_categories,
+)
 from app.api.exercises import get_visible_exercise, is_favorite_of
+from app.api.routines import get_owned_routine
 from app.core.config import settings
 from app.models import (
     Exercise,
+    RoutineCategory,
+    RoutineExercise,
     SessionExercise,
     TrackingType,
-    WorkoutCategory,
     WorkoutSession,
     WorkoutSessionCategory,
     WorkoutSet,
     utcnow,
 )
-from app.schemas.exercises import CategoryOut, ExerciseOut
+from app.schemas.exercises import ExerciseOut
 from app.schemas.sessions import (
+    PastSessionIn,
     SessionExerciseIn,
     SessionExerciseOut,
     SessionIn,
@@ -40,9 +50,12 @@ from app.schemas.sessions import (
     SetOut,
 )
 from app.schemas.types import PathId
+from app.stats.queries import load_best_sets, load_previous
 
 MAX_LENGTH = timedelta(minutes=settings.session_max_minutes)
 MAX_RANGE_DAYS = 62
+PAST_MAX_LENGTH = timedelta(hours=6)
+PAST_MAX_AGE = timedelta(days=2 * 365 + 1)
 NO_SYNC = {"synchronize_session": False}
 
 # tracking type -> (required fields, optional fields)
@@ -128,51 +141,57 @@ def check_set(body: SetIn, tracking_type: str) -> None:
         raise invalid(("body", "weight_kg"), "Must not be negative for this exercise")
 
 
-async def load_categories(db: AsyncSession, session_ids: list[int]) -> dict[int, list[CategoryOut]]:
-    rows = await db.exec(
-        select(WorkoutSessionCategory.session_id, WorkoutCategory)
-        .join(WorkoutCategory, WorkoutCategory.id == WorkoutSessionCategory.category_id)
-        .where(WorkoutSessionCategory.session_id.in_(session_ids))
-        .order_by(WorkoutCategory.position, WorkoutCategory.id)
-    )
-    categories = defaultdict(list)
-    for session_id, category in rows:
-        categories[session_id].append(CategoryOut.model_validate(category))
-    return categories
-
-
-async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
-    categories = await load_categories(db, [workout.id])
+async def load_entries(
+    db: AsyncSession, workout: WorkoutSession, *filters
+) -> list[SessionExerciseOut]:
+    """The session's exercises. Always the same few queries, however many there are."""
     entries = (
         await db.exec(
             select(SessionExercise, Exercise, is_favorite_of(workout.user_id))
             .join(Exercise, Exercise.id == SessionExercise.exercise_id)
-            .where(SessionExercise.session_id == workout.id)
+            .where(SessionExercise.session_id == workout.id, *filters)
             .order_by(SessionExercise.position, SessionExercise.id)
         )
     ).all()
+    if not entries:
+        return []
     sets = defaultdict(list)
-    if entries:
-        rows = await db.exec(
-            select(WorkoutSet)
-            .where(WorkoutSet.session_exercise_id.in_([entry.id for entry, *_ in entries]))
-            .order_by(WorkoutSet.set_number)
+    rows = await db.exec(
+        select(WorkoutSet)
+        .where(WorkoutSet.session_exercise_id.in_([entry.id for entry, *_ in entries]))
+        .order_by(WorkoutSet.set_number)
+    )
+    for row in rows:
+        sets[row.session_exercise_id].append(SetOut.model_validate(row))
+    exercise_ids = {exercise.id for _, exercise, _ in entries}
+    previous = await load_previous(db, workout, exercise_ids)
+    best = await load_best_sets(
+        db,
+        workout.user_id,
+        SessionExercise.exercise_id.in_(exercise_ids),
+        WorkoutSession.started_at < workout.started_at,
+    )
+    return [
+        SessionExerciseOut(
+            id=entry.id,
+            position=entry.position,
+            target_sets=entry.target_sets,
+            exercise=ExerciseOut.of(exercise, is_favorite),
+            sets=sets[entry.id],
+            previous=previous.get(exercise.id),
+            best=best.get(exercise.id),
         )
-        for row in rows:
-            sets[row.session_exercise_id].append(SetOut.model_validate(row))
+        for entry, exercise, is_favorite in entries
+    ]
+
+
+async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
+    categories = await load_categories(db, WorkoutSessionCategory.session_id, [workout.id])
     return SessionOut(
         **workout.model_dump(exclude={"user_id"}),
         auto_end_at=workout.started_at + MAX_LENGTH,
         categories=categories[workout.id],
-        exercises=[
-            SessionExerciseOut(
-                id=entry.id,
-                position=entry.position,
-                exercise=ExerciseOut.of(exercise, is_favorite),
-                sets=sets[entry.id],
-            )
-            for entry, exercise, is_favorite in entries
-        ],
+        exercises=await load_entries(db, workout),
     )
 
 
@@ -183,12 +202,27 @@ def add_categories(db: AsyncSession, session_id: int, category_ids: set[int]) ->
     )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-async def start_session(body: SessionIn, user: CurrentUser, db: DB) -> SessionOut:
-    check_near_today(body.date, ("body", "date"))
-    category_ids = set(body.category_ids)
+async def create_session(
+    db: AsyncSession, user_id: int, body: SessionIn, **times: datetime
+) -> SessionOut:
+    category_ids = set(body.category_ids or ())
     await check_categories(db, category_ids)
-    workout = WorkoutSession(user_id=user.id, date=body.date, mood=body.mood)
+    planned = []
+    if body.routine_id is not None:
+        # Locked, so an edit at the same time is copied either completely or not at all.
+        routine = await get_owned_routine(db, body.routine_id, user_id, lock=True)
+        if routine.last_used_on is None or routine.last_used_on < body.date:
+            routine.last_used_on = body.date
+        planned = (
+            await db.exec(select(RoutineExercise).where(RoutineExercise.routine_id == routine.id))
+        ).all()
+        if not category_ids:
+            routine_categories = select(RoutineCategory.category_id).where(
+                RoutineCategory.routine_id == routine.id
+            )
+            category_ids = set(await db.exec(routine_categories))
+
+    workout = WorkoutSession(user_id=user_id, date=body.date, mood=body.mood, **times)
     db.add(workout)
     try:
         await db.flush()
@@ -198,8 +232,37 @@ async def start_session(body: SessionIn, user: CurrentUser, db: DB) -> SessionOu
             raise
         raise HTTPException(status.HTTP_409_CONFLICT, "A session is already open") from error
     add_categories(db, workout.id, category_ids)
+    db.add_all(
+        SessionExercise(
+            session_id=workout.id,
+            **item.model_dump(include=("exercise_id", "position", "target_sets")),
+        )
+        for item in planned
+    )
     await db.commit()
     return await load_detail(db, workout)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def start_session(body: SessionIn, user: CurrentUser, db: DB) -> SessionOut:
+    check_near_today(body.date, ("body", "date"))
+    return await create_session(db, user.id, body)
+
+
+@router.post("/past", status_code=status.HTTP_201_CREATED)
+async def log_past_session(body: PastSessionIn, user: CurrentUser, db: DB) -> SessionOut:
+    now = utcnow()
+    if body.ended_at > now:
+        raise invalid(("body", "ended_at"), "Must not be in the future")
+    if not timedelta(0) < body.ended_at - body.started_at <= PAST_MAX_LENGTH:
+        raise invalid(("body", "ended_at"), "Must be after the start, and within 6 hours of it")
+    if body.started_at < now - PAST_MAX_AGE:
+        raise invalid(("body", "started_at"), "Must be within the last 2 years")
+    if abs((body.date - body.started_at.astimezone(UTC).date()).days) > 1:
+        raise invalid(("body", "date"), "Must be the day of the start")
+    return await create_session(
+        db, user.id, body, started_at=body.started_at, ended_at=body.ended_at
+    )
 
 
 @router.get("/active")
@@ -230,7 +293,7 @@ async def list_sessions(
     if not workouts:
         return []
     ids = [workout.id for workout in workouts]
-    categories = await load_categories(db, ids)
+    categories = await load_categories(db, WorkoutSessionCategory.session_id, ids)
     rows = await db.exec(
         select(
             SessionExercise.session_id,
@@ -302,9 +365,7 @@ async def add_exercise(
     session_id: PathId, body: SessionExerciseIn, user: CurrentUser, db: DB
 ) -> SessionExerciseOut:
     workout = await get_owned(db, session_id, user.id, lock=True)
-    if workout.ended_at is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This session has ended")
-    exercise, is_favorite = await get_visible_exercise(db, body.exercise_id, user.id)
+    exercise, _ = await get_visible_exercise(db, body.exercise_id, user.id)
     last = await db.exec(
         select(func.max(SessionExercise.position)).where(SessionExercise.session_id == session_id)
     )
@@ -312,13 +373,10 @@ async def add_exercise(
         session_id=session_id, exercise_id=exercise.id, position=(last.one() or 0) + 1
     )
     db.add(entry)
+    await db.flush()
+    [added] = await load_entries(db, workout, SessionExercise.id == entry.id)
     await db.commit()
-    return SessionExerciseOut(
-        id=entry.id,
-        position=entry.position,
-        exercise=ExerciseOut.of(exercise, is_favorite),
-        sets=[],
-    )
+    return added
 
 
 @router.delete("/{session_id}/exercises/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)

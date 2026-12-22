@@ -7,7 +7,15 @@ from sqlmodel import select
 
 from app.api.deps import DB, AdminUser
 from app.core.security import hash_password
-from app.models import BodyMeasurement, Exercise, FavoriteExercise, InviteCode, User, WorkoutSession
+from app.models import (
+    BodyMeasurement,
+    Exercise,
+    FavoriteExercise,
+    InviteCode,
+    Routine,
+    User,
+    WorkoutSession,
+)
 from app.schemas.auth import AdminUserOut, InviteIn, InviteOut, PasswordReset
 from app.schemas.types import PathId
 
@@ -107,6 +115,8 @@ async def delete_user(user_id: PathId, admin: AdminUser, db: DB) -> None:
         delete(WorkoutSession).where(WorkoutSession.user_id == user_id),
         delete(BodyMeasurement).where(BodyMeasurement.user_id == user_id),
         delete(FavoriteExercise).where(FavoriteExercise.user_id == user_id),
+        # Before the exercises, as routines can use private ones.
+        delete(Routine).where(Routine.user_id == user_id),
         delete(Exercise).where(Exercise.user_id == user_id),
         # Invites stay as history.
         update(InviteCode).where(InviteCode.used_by == user_id).values(used_by=None),
