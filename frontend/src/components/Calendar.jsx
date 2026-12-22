@@ -27,7 +27,7 @@ export default function Calendar({ year, month, days, onPick }) {
             >
               <span
                 className={`grid h-6 min-w-6 place-items-center rounded-full px-1 font-display text-[0.95rem] leading-none tabular-nums ${
-                  date === today ? 'bg-ink font-bold text-white' : trained ? 'font-bold' : ''
+                  date === today ? 'bg-main-pale font-bold text-main-deep ring-2 ring-main' : trained ? 'font-bold' : ''
                 }`}
               >
                 {Number(date.slice(8))}

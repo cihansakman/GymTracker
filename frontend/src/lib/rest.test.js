@@ -30,7 +30,7 @@ it('restores only a recent timer of the same session', () => {
 })
 
 it('reads the stored length', () => {
-  expect([null, '0', '90', '91', 'x'].map(readLength)).toEqual([120, 0, 90, 120, 120])
+  expect([null, '0', '90', '91', 'x'].map(readLength)).toEqual([0, 0, 90, 0, 0])
 })
 
 it('writes local times with their offset', () => {

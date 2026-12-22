@@ -24,7 +24,8 @@ export function readRest(json, sessionId, now) {
   }
 }
 
+/** The chosen rest length. The timer is off until the user picks one. */
 export function readLength(text) {
   const n = Number(text)
-  return text !== null && (n === 0 || REST_LENGTHS.includes(n)) ? n : 120
+  return text !== null && (n === 0 || REST_LENGTHS.includes(n)) ? n : 0
 }

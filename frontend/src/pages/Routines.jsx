@@ -7,7 +7,7 @@ import { useLoad } from '../lib/hooks'
 import { useGym } from '../state/gym'
 
 const key = 'key flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 font-display text-lg font-semibold'
-const solid = 'bg-ink text-white [--edge:#000]'
+const solid = 'bg-main text-white [--edge:var(--color-main-deep)]'
 
 export default function Routines() {
   const { active } = useGym()

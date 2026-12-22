@@ -90,7 +90,7 @@ export function GoalCard({ week, streak, empty }) {
         {Array.from({ length: slots }, (_, i) => {
           const date = week.dates[i]
           return date ? (
-            <m.span key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.05 * i, duration: 0.22, ease: 'easeOut' }} className="relative grid h-16 max-w-12 flex-1 place-items-center rounded-lg bg-ink text-[0.8rem] font-semibold text-white">
+            <m.span key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.05 * i, duration: 0.22, ease: 'easeOut' }} className="relative grid h-16 max-w-12 flex-1 place-items-center rounded-lg border border-[#d9b14c] bg-butter text-[0.8rem] font-semibold text-ink">
               {parseDate(date).toLocaleDateString('en-GB', { weekday: 'short' })}
             </m.span>
           ) : <span key={i} className="relative h-16 max-w-12 flex-1 rounded-lg border-2 border-dashed border-[#b9b2a6] bg-card" />
@@ -183,8 +183,10 @@ export function RecordsCard({ records }) {
   const today = localDate()
   return (
     <Card title="Recent records" more={{ to: '/progress', label: 'Progress' }}>
+      {records.length > 5 && <p className="mb-1 text-[0.95rem] text-soft">{records.length} in the last 30 days, latest first</p>}
       {!records.length && <p className="text-soft">None in the last 30 days. Beat an earlier session on any lift and it shows up here.</p>}
-      <ul className="divide-y divide-line">
+      {/* About five and a half rows, so the cut one shows that there is more. */}
+      <ul className={`divide-y divide-line ${records.length > 5 ? '-mr-2 max-h-88 overflow-y-auto pr-2' : ''}`}>
         {records.map((r) => (
           <li key={`${r.exercise_id}-${r.date}`}>
             <Link to={`/progress/${r.exercise_id}`} className="flex min-h-15 items-center gap-3 py-2">
@@ -259,7 +261,7 @@ export function Welcome({ hasBody, active }) {
         {steps.map((s) => (
           <li key={s.title}>
             <Link to={s.to} className="flex min-h-16 items-center gap-3 py-2.5">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${s.done ? 'bg-ink text-white' : 'border-2 border-line'}`}>{s.done && <CheckIcon className="size-4" />}</span>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${s.done ? 'bg-butter' : 'border-2 border-line'}`}>{s.done && <CheckIcon className="size-4" />}</span>
               <span className="flex-1">
                 <span className="block font-semibold">{s.title}</span>
                 <span className="block text-[0.95rem] text-soft">{s.done ? 'Done' : s.text}</span>

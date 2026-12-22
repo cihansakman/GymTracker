@@ -93,21 +93,21 @@ export function StartingPoint({ session, onAdd, onSearch }) {
 
   return (
     <div className="space-y-4">
-      <section className="overflow-hidden rounded-3xl bg-ink px-4 pt-6 pb-4 text-white shadow-[0_10px_28px_rgb(45_34_48/0.28)]">
+      <section className="overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-main-pale to-card px-4 pt-6 pb-4 shadow-[0_6px_18px_rgb(45_34_48/0.08)]">
         <Barbell categories={session.categories} />
         <h2 className="mt-5 text-center text-[1.75rem] leading-[1.1]">{session.categories.length === 1 ? `${what} day` : what}</h2>
-        <p className="mt-1 text-center text-white/75">{session.ended_at ? 'What did you do first?' : 'The bar is loaded. Begin with:'}</p>
-        {!data && <div role="status" aria-label="Loading suggestions" className="mt-4 h-19 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}
+        <p className="mt-1 text-center text-soft">{session.ended_at ? 'What did you do first?' : 'The bar is loaded. Begin with:'}</p>
+        {!data && <div role="status" aria-label="Loading suggestions" className="mt-4 h-19 animate-pulse rounded-2xl bg-ink/8 motion-reduce:animate-none" />}
         {first && (
-          <button type="button" disabled={add.busy} aria-label={`Add ${first.name}`} onClick={() => add.run(first)} className="key mt-4 flex min-h-19 w-full items-center gap-3 rounded-2xl bg-butter py-3 pr-3 pl-4 text-left text-ink [--edge:#b98b1f]">
+          <button type="button" disabled={add.busy} aria-label={`Add ${first.name}`} onClick={() => add.run(first)} className="key mt-4 flex min-h-19 w-full items-center gap-3 rounded-2xl bg-main py-3 pr-3 pl-4 text-left text-white [--edge:var(--color-main-deep)]">
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 font-display text-xl leading-tight font-bold">{first.name}</span>
               <span className="block truncate text-[0.95rem]">{logged(data, first) ? `Your best: ${bestText(logged(data, first).best)}` : exerciseMeta(first)}</span>
             </span>
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white">{add.adding === first.id ? <Spinner className="size-5" /> : <PlusIcon />}</span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-main">{add.adding === first.id ? <Spinner className="size-5" /> : <PlusIcon />}</span>
           </button>
         )}
-        <button type="button" onClick={onSearch} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white/12 font-semibold active:bg-white/20">
+        <button type="button" onClick={onSearch} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card font-semibold active:bg-oat-deep">
           <SearchIcon className="size-5" />Pick another exercise
         </button>
       </section>
@@ -137,17 +137,17 @@ function Barbell({ categories }) {
           initial={{ x: from * 50, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: 0.06 * i, duration: 0.24, ease: 'easeOut' }}
-          className="w-4 rounded-md shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.35)]"
+          className="w-4 rounded-md shadow-[inset_0_0_0_1.5px_rgb(45_34_48/0.22)]"
           style={{ height: 72 - i * 11, background: c.color_hex }}
         />
       ))}
-      <span className="h-5 w-1.5 rounded-sm bg-[#d8d2c5]" />
+      <span className="h-5 w-1.5 rounded-sm bg-[#8d8578]" />
     </span>
   )
   return (
     <div aria-hidden className="relative mx-auto flex h-18 max-w-72 items-center justify-between px-5">
-      <span className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#8d8578]" />
-      <span className="absolute inset-x-[35%] top-1/2 h-2 -translate-y-1/2 bg-[repeating-linear-gradient(60deg,#b9b2a6_0_2px,#8d8578_2px_5px)]" />
+      <span className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#b9b2a6]" />
+      <span className="absolute inset-x-[35%] top-1/2 h-2 -translate-y-1/2 bg-[repeating-linear-gradient(60deg,#8d8578_0_2px,#b9b2a6_2px_5px)]" />
       {side(-1)}
       {side(1)}
     </div>

@@ -144,7 +144,7 @@ export function overview({ sessions, measurements, categories, user, today }) {
       return { start, sessions: list.length, calories: burned(list), sets: sum(list, setsOf), minutes: Math.round(sum(list, minutesOf)) }
     }),
     categories: [...perCategory].map(([cid, sets]) => ({ category: categories.find((c) => c.id === cid), sets })).filter((c) => c.category && c.sets).sort((a, b) => b.sets - a.sets),
-    records: records.slice(0, 5),
+    records: records.slice(0, 30),
     body,
     total_sessions: sessions.length,
     insights: insights({ all, sessions, measurements, records, body, user, today, against, weights, categories, trained: daysIn(thisWeek).length }),

@@ -7,7 +7,7 @@ const TONES = {
   primary: 'bg-main text-white [--edge:var(--color-main-deep)]',
   plain: 'bg-card text-ink border border-line',
   quiet: 'text-ink !shadow-none active:bg-oat-deep',
-  danger: 'bg-rust text-white [--edge:var(--color-rust-deep)]',
+  danger: 'bg-rust-pale text-rust-deep border border-rust/50 [--edge:#dcae9f]',
 }
 
 export function Button({ tone = 'primary', busy = false, disabled, className = '', children, type = 'button', ...rest }) {
@@ -64,7 +64,7 @@ export function Field({ label, hint, ...rest }) {
     <label className="block">
       <span className="mb-1.5 block font-semibold">{label}</span>
       <input
-        className="block h-13 w-full min-w-0 appearance-none rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-main focus:outline-1 focus:outline-offset-0 focus:outline-main"
+        className="block h-13 w-full min-w-0 appearance-none rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-soft focus:outline-1 focus:outline-offset-0 focus:outline-soft"
         {...rest}
       />
       {hint && <span className="mt-1.5 block text-sm text-soft">{hint}</span>}
@@ -108,7 +108,7 @@ export function EmptyCard({ title, action, className = '', children }) {
       <h2 className="text-[1.5rem] leading-tight">{title}</h2>
       <div className="mt-1.5 space-y-2 text-soft">{children}</div>
       {action && (
-        <Link to={action.to} className="key mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-ink px-4 font-display text-lg font-semibold text-white [--edge:#000]">{action.label}</Link>
+        <Link to={action.to} className="key mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-main px-4 font-display text-lg font-semibold text-white [--edge:var(--color-main-deep)]">{action.label}</Link>
       )}
     </section>
   )

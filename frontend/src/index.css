@@ -11,9 +11,9 @@
   --color-ink: #2d2230;
   --color-soft: #665a69;
   /* The one main colour: primary actions, selected states and chart highlights. Change these three to change it. */
-  --color-main: #2b6a66;
-  --color-main-deep: #1b4a47;
-  --color-main-pale: #d5e5de;
+  --color-main: #a11d33;
+  --color-main-deep: #741020;
+  --color-main-pale: #f8dfe3;
   --color-mute: #a39b8e; /* quiet bars in charts */
   --color-butter: #f5cf6b;
   --color-butter-pale: #fbeec5;

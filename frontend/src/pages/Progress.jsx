@@ -46,7 +46,7 @@ function LoggedList({ logged, selected }) {
   const today = localDate()
   return (
     <div>
-      <label className="mb-3 flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-main">
+      <label className="mb-3 flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-soft">
         <SearchIcon className="size-5 text-soft" />
         <input type="search" aria-label="Search your exercises" placeholder="Search your exercises" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none placeholder:text-soft/70" />
       </label>

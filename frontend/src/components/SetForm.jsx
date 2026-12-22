@@ -14,7 +14,7 @@ function Stepper({ label, note, name, step, invalid, children, onStep }) {
       <p className="mb-1 text-sm font-semibold">
         {label} {note && <span className="rounded-md bg-butter-pale px-1.5 py-0.5">{note}</span>}
       </p>
-      <div className={`flex h-14 items-stretch overflow-hidden rounded-xl border-2 bg-card focus-within:border-main ${invalid ? 'border-rust' : 'border-line'}`}>
+      <div className={`flex h-14 items-stretch overflow-hidden rounded-xl border-2 bg-card focus-within:border-soft ${invalid ? 'border-rust' : 'border-line'}`}>
         <button type="button" aria-label={`${name}: minus ${step}`} onClick={() => onStep(-1)} className={button}><MinusIcon className="size-5" /></button>
         {children}
         <button type="button" aria-label={`${name}: plus ${step}`} onClick={() => onStep(1)} className={button}><PlusIcon className="size-5" /></button>

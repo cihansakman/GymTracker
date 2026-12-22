@@ -111,7 +111,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
   return (
     <>
       <div className="sticky top-0 z-10 -mx-4 space-y-2.5 border-b border-line bg-oat px-4 pt-1 pb-3">
-        <label className="flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-main">
+        <label className="flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-soft">
           <SearchIcon className="size-5 text-soft" />
           <input
             type="search"

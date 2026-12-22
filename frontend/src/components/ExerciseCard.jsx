@@ -55,7 +55,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
     const summary = [progress, topText(type, sets)].filter(Boolean).join(' · ')
     return (
       <button type="button" onClick={onFocus} aria-expanded={false} className={`flex min-h-13 w-full items-center gap-2.5 rounded-xl border px-3 text-left ${done ? 'border-line bg-oat-deep/60 active:bg-card' : 'border-line bg-card active:bg-oat-deep'}`}>
-        {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-white"><CheckIcon className="size-4" /></span>}
+        {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-butter"><CheckIcon className="size-4" /></span>}
         <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
         <span className="shrink-0 text-[0.95rem] text-soft tabular-nums">{summary}</span>
         {!summary && <ChevronIcon className="size-5 text-soft" />}
@@ -81,7 +81,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
           <p className="text-sm text-soft">{exerciseMeta(exercise)}{perHand && ' · kg per hand'}</p>
         </div>
         {progress && (logging || item.target_sets) && (
-          <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display font-semibold ${done ? 'bg-ink text-white' : 'bg-oat'}`}>
+          <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display font-semibold ${done ? 'bg-butter' : 'bg-oat'}`}>
             {done && <CheckIcon className="size-4" />}{progress}
           </span>
         )}
@@ -133,7 +133,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
             />
             {after.length > 0 && <p className="text-sm text-soft">Then, last time: {after.map((s) => describeSet(type, s)).join(', ')}</p>}
             {done && next && (
-              <button type="button" onClick={next.onFocus} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-ink px-3.5 text-left font-semibold text-white">
+              <button type="button" onClick={next.onFocus} className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-main/30 bg-main-pale px-3.5 text-left font-semibold text-main-deep">
                 <span className="min-w-0 flex-1 truncate">Next: {next.name}</span><NextIcon className="size-5" />
               </button>
             )}
