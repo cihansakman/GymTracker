@@ -84,3 +84,24 @@ export DATABASE_URL=postgresql+psycopg://gymtracker:<password>@localhost:25432/g
 ## Credits
 
 Exercise data is based on [free-exercise-db](https://github.com/yuhonas/free-exercise-db), released into the public domain.
+
+## Deployment
+The live app runs on three free plans. The browser only talks to Vercel, which forwards `/api` to Render (`frontend/vercel.json`), so no CORS setup is needed.
+
+| Part | Service | Settings |
+| --- | --- | --- |
+| Database | Neon | A project in Frankfurt; copy the connection string with pooling off |
+| Backend | Render web service | Root directory `backend`, runtime Docker, region Frankfurt, health check `/api/health`, variables `DATABASE_URL` and `JWT_SECRET` |
+| Frontend | Vercel | Root directory `frontend`, preset Vite, no variables |
+
+- `git push` updates both the backend and the frontend. Migrations and the exercise library are applied when the backend starts.
+- Secrets live only in Render. Use a different `JWT_SECRET` than locally; changing it signs everyone out.
+- Do not set `FORWARDED_ALLOW_IPS` on Render: the address header could be faked there to get around the login limit.
+- The free backend sleeps after 15 minutes without use. The next visit takes about a minute.
+- Create the first admin from this folder, with the local containers running:
+
+```bash
+read -rs NEON_URL   # paste the Neon connection string, then Enter
+docker compose exec -e DATABASE_URL="$NEON_URL" backend python -m scripts.create_admin you@example.com "Your Name"
+unset NEON_URL
+```
