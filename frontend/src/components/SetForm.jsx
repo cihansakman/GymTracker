@@ -1,7 +1,6 @@
-import { useId } from 'react'
 import { buildSetPayload, formSeconds, stepValue } from '../lib/sets'
 import { MinusIcon, PlusIcon } from './icons'
-import { Button, ErrorNote } from './ui'
+import { Button, Choice, ErrorNote } from './ui'
 
 const inputClass =
   'min-w-0 flex-1 bg-transparent text-center font-display text-[1.4rem] font-semibold tabular-nums outline-none placeholder:text-soft/45'
@@ -69,20 +68,6 @@ function TimeField({ form, patch, step, invalid }) {
   )
 }
 
-function Choice({ label, options, value, onChange }) {
-  const name = useId()
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-oat-deep p-0.5">
-      {options.map(([id, text]) => (
-        <label key={id} className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[0.95rem] font-semibold text-soft has-checked:bg-card has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-pine">
-          <input type="radio" name={name} className="sr-only" checked={value === id} onChange={() => onChange(id)} />
-          {text}
-        </label>
-      ))}
-    </div>
-  )
-}
-
 /** Inputs for one set. The parent owns `form`, so typed values outlive a failed save or a collapsed card. */
 export default function SetForm({ type, perHand, form, onChange, onSubmit, busy, error, problem, setProblem, submitLabel }) {
   const patch = (values) => {
@@ -98,7 +83,7 @@ export default function SetForm({ type, perHand, form, onChange, onSubmit, busy,
   const invalid = (field) => problem?.field === field
   const loaded = form.load !== 'none'
   const columns =
-    type === 'distance_duration' ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-end gap-2.5' : type === 'weight_reps' || loaded ? 'grid grid-cols-2 items-end gap-2.5' : ''
+    type === 'distance_duration' ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.32fr)] items-end gap-2.5' : type === 'weight_reps' || loaded ? 'grid grid-cols-2 items-end gap-2.5' : ''
 
   const weight = (
     <NumberField

@@ -1,15 +1,20 @@
 import { useEffect } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import BottomNav from './components/BottomNav'
+import { BottomNav, Sidebar } from './components/Nav'
 import { ErrorNote, Loading } from './components/ui'
 import { Login, Signup } from './pages/Auth'
+import Body from './pages/Body'
+import Favourites from './pages/Favourites'
 import Home from './pages/Home'
 import Invites from './pages/Invites'
 import Profile from './pages/Profile'
+import Progress from './pages/Progress'
 import Session from './pages/Session'
 import Start from './pages/Start'
+import Users from './pages/Users'
 import { AuthProvider, useAuth } from './state/auth'
+import { FavoritesProvider } from './state/favorites'
 import { GymProvider } from './state/gym'
 
 function ScrollToTop() {
@@ -18,11 +23,21 @@ function ScrollToTop() {
   return null
 }
 
-function Tabs() {
-  const { pathname } = useLocation()
+/** Sidebar on wide screens, bottom bar on phones. Pages outside `Tabs` bring their own bottom bar. */
+function Shell() {
   return (
     <>
-      <m.main key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.14 }} className="page pt-safe pb-32">
+      <Sidebar />
+      <div className="lg:pl-60"><Outlet /></div>
+    </>
+  )
+}
+
+function Tabs() {
+  const section = useLocation().pathname.split('/')[1]
+  return (
+    <>
+      <m.main key={section} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.14 }} className="page-wide pt-safe pb-32 lg:pt-8 lg:pb-12">
         <Outlet />
       </m.main>
       <BottomNav />
@@ -45,16 +60,24 @@ function AppRoutes() {
   }
   return (
     <GymProvider key={user.id}>
-      <Routes>
-        <Route element={<Tabs />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/profile" element={<Profile />} />
-          {user.is_admin && <Route path="/invites" element={<Invites />} />}
-        </Route>
-        <Route path="/start" element={<Start />} />
-        <Route path="/sessions/:id" element={<Session />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <FavoritesProvider>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route element={<Tabs />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/progress/:id?" element={<Progress />} />
+              <Route path="/body" element={<Body />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/favourites" element={<Favourites />} />
+              {user.is_admin && <Route path="/invites" element={<Invites />} />}
+              {user.is_admin && <Route path="/users" element={<Users />} />}
+            </Route>
+            <Route path="/start" element={<Start />} />
+            <Route path="/sessions/:id" element={<Session />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </FavoritesProvider>
     </GymProvider>
   )
 }

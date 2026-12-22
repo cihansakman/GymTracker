@@ -47,7 +47,7 @@ export default function EndSummary({ session, onClose }) {
             </div>
           ))}
         </dl>
-        <Button className="mb-1 w-full" onClick={onClose}>Back to calendar</Button>
+        <Button className="mb-1 w-full" onClick={onClose}>Back to home</Button>
       </div>
     </Sheet>
   )

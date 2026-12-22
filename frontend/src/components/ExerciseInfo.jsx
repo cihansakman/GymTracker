@@ -1,6 +1,7 @@
 import { api } from '../lib/api'
 import { useLoad } from '../lib/hooks'
 import { TRACKING_TYPES } from '../lib/sets'
+import Star from './Star'
 import { ErrorNote, Loading, Sheet } from './ui'
 
 export const exerciseMeta = (e) => {
@@ -18,7 +19,8 @@ export default function ExerciseInfo({ exercise, onClose }) {
   ].filter(([, v]) => v)
   return (
     <Sheet title={exercise.name} onClose={onClose}>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pb-4">
+      <div className="flex items-start gap-2 pb-4">
+      <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         {facts.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-soft">{k}</dt>
@@ -26,6 +28,8 @@ export default function ExerciseInfo({ exercise, onClose }) {
           </div>
         ))}
       </dl>
+      <Star exercise={exercise} className="-mt-2 -mr-2" />
+      </div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!data && !error && <Loading label="Loading instructions" />}
       {data && (data.instructions.length ? (

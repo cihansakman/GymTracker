@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { m } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
-import { BackIcon, CloseIcon } from './icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { BackIcon, CloseIcon, NextIcon } from './icons'
 
 const TONES = {
   primary: 'bg-pine text-white [--edge:var(--color-pine-deep)]',
@@ -71,16 +71,59 @@ export function Field({ label, hint, ...rest }) {
   )
 }
 
+export const Skeleton = ({ className = '' }) => <div aria-hidden className={`skeleton ${className}`} />
+
+/** Placeholder cards in the shape of what is loading. */
+export const SkeletonCards = ({ label, heights = ['h-40'], className = 'space-y-4' }) => (
+  <div role="status" className={className}>
+    <span className="sr-only">{label}</span>
+    {heights.map((h, i) => <Skeleton key={i} className={`!rounded-2xl ${h}`} />)}
+  </div>
+)
+
+/** A titled block. `more` is an optional { to, label } link in the header. */
+export function Card({ title, more, className = '', children }) {
+  return (
+    <section className={`rounded-2xl border border-line bg-card p-4 ${className}`}>
+      {title && (
+        <header className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-[1.2rem] leading-tight">{title}</h2>
+          {more && (
+            <Link to={more.to} className="-my-2.5 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pl-2 text-[0.95rem] font-semibold text-pine">
+              {more.label}<NextIcon className="size-4" />
+            </Link>
+          )}
+        </header>
+      )}
+      {children}
+    </section>
+  )
+}
+
+export function Choice({ label, options, value, onChange }) {
+  const name = useId()
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-oat-deep p-0.5">
+      {options.map(([id, text]) => (
+        <label key={id} className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-1 text-center text-[0.95rem] leading-tight font-semibold text-soft transition-colors has-checked:bg-card has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-pine">
+          <input type="radio" name={name} className="sr-only" checked={value === id} onChange={() => onChange(id)} />
+          {text}
+        </label>
+      ))}
+    </div>
+  )
+}
+
 export function PageHeader({ title, back, children }) {
   const navigate = useNavigate()
   return (
-    <header className="flex min-h-11 items-center gap-1 pb-3">
+    <header className="flex min-h-11 items-center gap-1 pb-4">
       {back && (
         <IconButton label="Back" className="-ml-3" onClick={() => navigate(back)}>
           <BackIcon />
         </IconButton>
       )}
-      <h1 className="min-w-0 flex-1 text-2xl">{title}</h1>
+      <h1 className={`min-w-0 flex-1 leading-tight ${children ? 'text-[1.4rem]' : 'text-[1.75rem]'}`}>{title}</h1>
       {children}
     </header>
   )
@@ -120,7 +163,7 @@ export function Sheet({ title, onClose, full = false, children }) {
         onClose()
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-transparent pb-[var(--keyboard,0px)]"
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center md:items-center bg-transparent pb-[var(--keyboard,0px)]"
     >
       <m.div
         ref={panel}
@@ -128,7 +171,7 @@ export function Sheet({ title, onClose, full = false, children }) {
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className={`flex w-full max-w-[30rem] flex-col bg-oat outline-none ${full ? 'h-full pt-[env(safe-area-inset-top)]' : 'max-h-[88%] rounded-t-3xl'}`}
+        className={`flex w-full max-w-[30rem] flex-col bg-oat outline-none ${full ? 'h-full pt-[env(safe-area-inset-top)] md:h-[85%] md:rounded-3xl' : 'max-h-[88%] rounded-t-3xl md:rounded-3xl'}`}
       >
         <div className="flex items-center gap-2 py-2 pr-2 pl-4">
           <h2 className="min-w-0 flex-1 py-1 text-xl">{title}</h2>
@@ -136,7 +179,7 @@ export function Sheet({ title, onClose, full = false, children }) {
             <CloseIcon />
           </IconButton>
         </div>
-        <div className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">{children}</div>
+        <div className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:rounded-b-3xl">{children}</div>
       </m.div>
     </dialog>
   )

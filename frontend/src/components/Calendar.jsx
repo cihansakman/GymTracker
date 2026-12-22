@@ -7,7 +7,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export default function Calendar({ year, month, days, onPick }) {
   const today = localDate()
   return (
-    <div className="rounded-2xl border border-line bg-card p-1.5">
+    <div>
       <div aria-hidden className="grid grid-cols-7 py-1.5 text-center text-[0.8rem] font-semibold text-soft">
         {WEEKDAYS.map((d) => <span key={d}>{d}</span>)}
       </div>

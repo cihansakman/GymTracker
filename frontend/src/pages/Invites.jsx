@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ConfirmSheet, ErrorNote, Field, Loading, PageHeader } from '../components/ui'
+import { Button, ConfirmSheet, ErrorNote, Field, PageHeader, SkeletonCards } from '../components/ui'
 import { api } from '../lib/api'
 import { copyText } from '../lib/clipboard'
 import { formatDay, localDate } from '../lib/dates'
@@ -29,13 +29,15 @@ export default function Invites() {
   return (
     <>
       <PageHeader title="Invites" back="/profile" />
+      <div className="gap-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
       <form noValidate className="space-y-3 pb-6" onSubmit={(e) => { e.preventDefault(); create.run() }}>
         <Field label="Email of the new person" hint="The code works once, and only for this address." type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         <ErrorNote>{create.error}</ErrorNote>
         <Button type="submit" className="w-full" busy={create.busy}>Create invite code</Button>
       </form>
+      <div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
-      {!invites && !error && <Loading />}
+      {!invites && !error && <SkeletonCards label="Loading invites" heights={['h-32', 'h-32']} />}
       {invites?.length === 0 && <p className="py-6 text-center text-soft">No invites yet.</p>}
       <ul className="space-y-3">
         {invites?.map((invite) => (
@@ -58,6 +60,8 @@ export default function Invites() {
           </li>
         ))}
       </ul>
+      </div>
+      </div>
       {revoking && (
         <ConfirmSheet title="Revoke this code?" confirmLabel="Revoke" busy={revoke.busy} error={revoke.error} onConfirm={revoke.run} onClose={() => setRevoking(null)}>
           {revoking.email} will not be able to sign up with it.

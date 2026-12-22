@@ -1,8 +1,37 @@
-// Pixel portraits. Each row holds the left half of a 20x20 grid and is mirrored,
-// then `extra` rows of [x, y, "chars"] are drawn on top for the asymmetric bits.
+// Pixel portraits on a 20x20 grid. A row of 10 is the left half and is mirrored, a longer row is
+// drawn as it is. `extra` rows of [x, y, "chars"] go on top for the asymmetric bits.
 // The letter `e` marks eye pixels so they can blink over the `under` colour.
 
 export const ANIMALS = {
+  beast: {
+    animal: 'Raven',
+    label: 'Beast',
+    under: 'd',
+    tint: '#f2bf9d',
+    colors: { d: '#141a2c', b: '#29344f', l: '#435680', v: '#7089bb', k: '#3b4252', h: '#8d98ab', w: '#c9d1dc', m: '#8f2f35', e: '#ffb52e', g: '#f0562f' },
+    rows: [
+      '.............d..d...',
+      '.........d.ddbddb.d.',
+      '........dbdbbbbbbdb.',
+      '.......dbbllvlbbbbbd',
+      '......dbblvvllbbbbbd',
+      '.....dddbbllbbbbbbbb',
+      '...kkddddbbbbbbbbbbb',
+      '..kwhkdeegddbblbbbbb',
+      '.kwhhhkdeeddbllbbbbb',
+      'kwhhhhhkddbbllbbbbbb',
+      'khhhhkkkkkbblbbblbbb',
+      'khkkkmmmmbbbbbbllbbb',
+      'kk.mmmmkkbbbbbblbbbb',
+      '....kkkkbdbbdbbbbblb',
+      '.......dbbdblbdbbllb',
+      '......dbldblvdblbbbb',
+      '......dbbdlvdblvdbbb',
+      '.....dbdlbdbdlvdbblb',
+      '.....dbbdbbbdbdbbllb',
+      '....dbblbdblbbbblvlb',
+    ],
+  },
   strong: {
     animal: 'Gorilla',
     label: 'Strong',
@@ -150,42 +179,14 @@ export const ANIMALS = {
     ],
     extra: [[12, 2, 'ww'], [11, 3, 'wtww'], [11, 4, 'wwtw'], [12, 5, 'ww']],
   },
-  grumpy: {
-    animal: 'Cat',
-    label: 'Grumpy',
-    under: 'y',
-    tint: '#f3cdbb',
-    colors: { o: '#dc8b4e', d: '#b0643a', c: '#fbe6cb', e: '#2d2230', y: '#e6cf62', n: '#b0504f', p: '#eab09a', k: '#4c302b' },
-    rows: [
-      '..........',
-      '..dd......',
-      '..dodd....',
-      '..dpood...',
-      '..dppooddd',
-      '..doooodoo',
-      '..doooodoo',
-      '..dooooooo',
-      '..dkkooooo',
-      '..dokkkooo',
-      '.ddoyykkoo',
-      '..doyeeooo',
-      '.ddoooocco',
-      '..doooccnn',
-      '..ddoccccn',
-      '...doockkk',
-      '....dokccc',
-      '....dddooo',
-      '...doooocc',
-      '...doooocc',
-    ],
-  },
 }
 
 export const MOODS = Object.keys(ANIMALS)
+export const moodLabel = (mood) => ANIMALS[mood]?.label.toLowerCase()
 
 /** Merge horizontal runs of the same colour into rects: [{x, y, w, c}]. */
 export function toRuns({ rows, extra = [], under }) {
-  const grid = rows.map((r) => [...r, ...[...r].reverse()])
+  const grid = rows.map((r) => (r.length === 10 ? [...r, ...[...r].reverse()] : [...r]))
   for (const [x, y, s] of extra) [...s].forEach((c, i) => (grid[y][x + i] = c))
   const body = []
   const eyes = []

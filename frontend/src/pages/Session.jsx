@@ -8,7 +8,7 @@ import { PencilIcon, PlusIcon } from '../components/icons'
 import { CategoryPicker, MoodPicker } from '../components/Pickers'
 import { CategoryTags } from '../components/Plates'
 import { Button, ConfirmSheet, ErrorNote, Loading, PageHeader, Sheet } from '../components/ui'
-import { ANIMALS } from '../lib/animals'
+import { moodLabel } from '../lib/animals'
 import { api } from '../lib/api'
 import { formatClock, formatDay, formatLength, formatTime, wasAutoEnded } from '../lib/dates'
 import { useAction, useNow, useOnVisible } from '../lib/hooks'
@@ -149,7 +149,7 @@ function SessionView({ session, apply, reload, loadError }) {
   const setCount = session.exercises.reduce((n, e) => n + e.sets.length, 0)
 
   return (
-    <main className={`page pt-safe ${live ? 'pb-32' : 'pb-10'}`}>
+    <main className={`page pt-safe lg:max-w-[64rem] ${live ? 'pb-32 lg:pb-10' : 'pb-10'}`}>
       <PageHeader title={live ? 'Session' : formatDay(session.date)} back="/">
         <Button tone="plain" className="!min-h-11 !px-3.5 !text-base" onClick={() => setSheet('edit')}><PencilIcon className="size-4" />Edit</Button>
       </PageHeader>
@@ -160,6 +160,8 @@ function SessionView({ session, apply, reload, loadError }) {
             <strong>This session ended by itself at {formatTime(session.ended_at)}.</strong> Two hours is the limit. Your sets are saved, and you can still correct them or add missing ones.
           </p>
         )}
+        <div className="space-y-3 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+        <div className="space-y-4 lg:sticky lg:top-6">
         <section className="flex items-center gap-3.5 pb-1">
           {session.mood && <Animal mood={session.mood} className="size-18" />}
           <div className="min-w-0 flex-1">
@@ -167,14 +169,22 @@ function SessionView({ session, apply, reload, loadError }) {
               <p className="font-display text-xl leading-tight font-bold">
                 {formatLength(session)}
                 <span className="block font-sans text-[0.95rem] font-normal text-soft">
-                  {formatTime(session.started_at)} to {formatTime(session.ended_at)}{session.mood && `, felt ${ANIMALS[session.mood].label.toLowerCase()}`}
+                  {formatTime(session.started_at)} to {formatTime(session.ended_at)}{moodLabel(session.mood) && `, felt ${moodLabel(session.mood)}`}
                 </span>
               </p>
             )}
             <CategoryTags categories={session.categories} className="mt-1 text-[0.95rem]" />
           </div>
         </section>
+        {live && (
+          <div className="hidden space-y-3 lg:block">
+            <Button className="w-full" onClick={() => setSheet('add')}><PlusIcon className="size-5" />Add exercise</Button>
+            <Button tone="plain" className="w-full" onClick={() => setSheet('end')}>End session</Button>
+          </div>
+        )}
         <ErrorNote onRetry={reload}>{loadError?.message}</ErrorNote>
+        </div>
+        <div className="space-y-3">
 
         {!session.exercises.length && (
           <div className="rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center text-soft">
@@ -196,10 +206,12 @@ function SessionView({ session, apply, reload, loadError }) {
           </div>
         ))}
         <button type="button" onClick={() => setSheet('delete')} className="min-h-12 w-full font-semibold text-rust underline underline-offset-4">Delete session</button>
+        </div>
+        </div>
       </div>
 
       {live && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-oat">
+        <div className="bottom-bar lg:hidden">
           <div className="page pb-safe flex gap-2.5 pt-2.5">
             <Button tone="plain" onClick={() => setSheet('end')}>End session</Button>
             <Button className="flex-1" onClick={() => setSheet('add')}><PlusIcon className="size-5" />Add exercise</Button>

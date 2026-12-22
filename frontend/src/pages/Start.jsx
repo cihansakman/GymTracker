@@ -30,16 +30,23 @@ export default function Start() {
   const missing = !mood && !picked.length ? 'Pick a mood and a category' : !mood ? 'Pick a mood' : !picked.length ? 'Pick a category' : null
 
   return (
-    <main className="page pt-safe pb-32">
-      <PageHeader title="How do you feel?" back="/" />
+    <main className="page pt-safe pb-32 lg:max-w-[60rem]">
+      <PageHeader title="New session" back="/" />
       {error && !categories && <ErrorNote onRetry={refresh}>{error}</ErrorNote>}
       {!categories && !error && <Loading />}
       {categories && (
         <>
-          <MoodPicker value={mood} onChange={setMood} />
-          <h2 className="mt-6 mb-3 text-2xl">What are you training?</h2>
-          <CategoryPicker categories={categories} value={picked} onChange={setPicked} />
-          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-oat">
+          <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
+            <section>
+              <h2 className="mb-3 text-xl">How do you feel?</h2>
+              <MoodPicker value={mood} onChange={setMood} />
+            </section>
+            <section>
+              <h2 className="mb-3 text-xl">What are you training?</h2>
+              <CategoryPicker categories={categories} value={picked} onChange={setPicked} />
+            </section>
+          </div>
+          <div className="bottom-bar">
             <div className="page pb-safe space-y-2 pt-2.5">
               <ErrorNote>{start.error}</ErrorNote>
               <Button className="w-full" busy={start.busy} disabled={!!missing} onClick={() => start.run()}>{missing || (start.error ? 'Try again' : 'Start session')}</Button>

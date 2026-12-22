@@ -1,13 +1,16 @@
 // In-memory stand-in for the API, following docs/API.md. Development only: `npm run mock`.
-// Accounts: admin@example.com and friend@example.com, password "password".
+// Accounts, all with password "password": admin@example.com (four months of data),
+//                 friend@example.com (a few sessions), new@example.com (empty)
 // Extra controls: POST /__mock/fail {count, status, afterSave}  the next writes fail (status 0 drops the connection)
 //                 POST /__mock/age {minutes}                    the open session started that long ago
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { buildHistory } from './history.js'
+import { exerciseHistory, loggedExercises, overview } from './stats.js'
 
 const seed = JSON.parse(readFileSync(new URL('../../backend/app/seed/exercises.json', import.meta.url)))
 const TWO_HOURS = 2 * 3600 * 1000
-const MOODS = ['strong', 'energetic', 'calm', 'tired', 'sore', 'grumpy']
+const MOODS = ['beast', 'strong', 'energetic', 'calm', 'tired', 'sore']
 
 let nextId = 1000
 const id = () => nextId++
@@ -20,37 +23,29 @@ const bySlug = Object.fromEntries(categories.map((c) => [c.slug, c]))
 const INCLUDES = { 'upper-body': ['chest', 'back', 'shoulders', 'arms'], 'lower-body': ['legs'] }
 
 const exercises = seed.map(({ category, source_id, ...e }, i) => ({ ...e, id: i + 1, category_id: bySlug[category]?.id ?? null, owner: null }))
+const DAY = 86400000
+const newUser = (u) => ({ is_admin: false, height_cm: null, phase: null, phase_started_on: null, target_weight_kg: null, weekly_goal: 3, version: 0, favorites: new Set(), created_at: new Date().toISOString(), ...u })
 const users = [
-  { id: 1, email: 'admin@example.com', name: 'Alex', is_admin: true, password: 'password' },
-  { id: 2, email: 'friend@example.com', name: 'Robin', is_admin: false, password: 'password' },
+  newUser({ id: 1, email: 'admin@example.com', name: 'Alex', is_admin: true, password: 'password', height_cm: 181, phase: 'bulk', target_weight_kg: 85, weekly_goal: 4, created_at: new Date(Date.now() - 125 * DAY).toISOString() }),
+  newUser({ id: 2, email: 'friend@example.com', name: 'Robin', password: 'password', created_at: new Date(Date.now() - 9 * DAY).toISOString() }),
+  newUser({ id: 3, email: 'new@example.com', name: 'Sam', password: 'password' }),
 ]
 const invites = [
   { id: 1, code: 'k3vQ9-example-code', email: 'new.member@example.com', created_at: new Date().toISOString(), used_at: null },
   { id: 2, code: 'used-example-code', email: 'friend@example.com', created_at: new Date(Date.now() - 9e8).toISOString(), used_at: new Date(Date.now() - 8e8).toISOString() },
 ]
-let sessions = []
 
 const pad = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-function seedSessions() {
-  const plans = [['chest', 'arms'], ['back'], ['legs', 'core'], ['full-body'], ['shoulders', 'arms', 'cardio'], ['upper-body'], ['lower-body', 'cardio'], ['chest', 'back', 'shoulders', 'arms']]
-  const picks = ['weight_reps', 'bodyweight_reps', 'duration', 'distance_duration'].map((t) => exercises.find((e) => e.tracking_type === t && e.is_common) || exercises.find((e) => e.tracking_type === t))
-  const values = [{ weight_kg: 62.5, reps: 8 }, { weight_kg: -15, reps: 6 }, { duration_s: 90 }, { duration_s: 1500, distance_m: 5000 }]
-  for (let back = 1, n = 0; back < 60; back += 1 + (n % 3 === 0) + (n % 4 === 1), n++) {
-    const start = new Date()
-    start.setDate(start.getDate() - back)
-    start.setHours(18, 10, 0, 0)
-    sessions.push({
-      id: id(), owner: 1, date: ymd(start), mood: MOODS[n % 6], notes: null,
-      started_at: start.toISOString(), ended_at: new Date(+start + (45 + n) * 60000).toISOString(), auto_end_at: new Date(+start + TWO_HOURS).toISOString(),
-      categories: plans[n % plans.length].map((s) => bySlug[s]),
-      exercises: picks.map((e, i) => ({ id: id(), position: i + 1, exercise: e, sets: [1, 2].map((k) => makeSet(k, { ...values[i], is_warmup: k === 1 && i === 0 })) })),
-    })
-  }
-}
 const makeSet = (set_number, v) => ({ id: id(), set_number, weight_kg: null, reps: null, duration_s: null, distance_m: null, is_warmup: false, ...v })
-seedSessions()
+
+const history = buildHistory({ exercises, bySlug, makeSet, id, ymd })
+let sessions = history.sessions
+let measurements = history.measurements
+users[0].phase_started_on = history.phaseStart
+for (const name of ['Barbell Bench Press', 'Barbell Back Squat', 'Pull-Up', 'Dumbbell Shrug']) users[0].favorites.add(exercises.find((e) => e.name === name).id)
+sessions.push(...history.sessions.slice(-2).map((s) => ({ ...s, id: id(), owner: 2, exercises: s.exercises.map((e) => ({ ...e, id: id() })) })))
 
 class Fail extends Error {
   constructor(status, detail) {
@@ -62,10 +57,11 @@ const need = (value, status, detail) => {
   if (!value) throw new Fail(status, detail)
   return value
 }
-const showExercise = ({ owner, instructions, source_id, ...e }) => e
-const showSession = ({ owner, ...s }) => ({ ...s, exercises: s.exercises.map((x) => ({ ...x, exercise: showExercise(x.exercise) })) })
-const showUser = ({ password, ...u }) => u
-const login = (u) => ({ access_token: `mock-${u.id}`, token_type: 'bearer', user: showUser(u) })
+const showExerciseTo = (user) => ({ owner, instructions, source_id, ...e }) => ({ ...e, is_favorite: user.favorites.has(e.id) })
+const showSession = ({ owner, ...s }) => ({ ...s, exercises: s.exercises.map((x) => ({ ...x, exercise: showExerciseTo(users.find((u) => u.id === owner))(x.exercise) })) })
+const showUser = ({ password, version, favorites, created_at, ...u }) => u
+const showMeasurement = ({ owner, ...m }) => m
+const login = (u) => ({ access_token: `mock-${u.id}-${u.version}`, token_type: 'bearer', user: showUser(u) })
 
 function expire() {
   for (const s of sessions) if (!s.ended_at && Date.now() >= Date.parse(s.auto_end_at)) s.ended_at = s.auto_end_at
@@ -100,12 +96,73 @@ const routes = [
     const email = body.email.toLowerCase()
     need(!users.some((u) => u.email === email), 409, 'This email is already registered')
     const invite = need(invites.find((i) => i.code === body.invite_code && i.email === email && !i.used_at), 403, 'This invite code is not valid for this email')
-    const user = { id: id(), email, name: body.name, is_admin: false, password: body.password }
+    const user = newUser({ id: id(), email, name: body.name, password: body.password })
     users.push(user)
     invite.used_at = new Date().toISOString()
     return [201, login(user)]
   }, 'open'],
   ['GET', '/auth/me', ({ user }) => showUser(user)],
+  ['PATCH', '/auth/me', ({ user, body, today }) => {
+    const ranges = { height_cm: [100, 250], target_weight_kg: [30, 300], weekly_goal: [1, 7] }
+    for (const [k, [lo, hi]] of Object.entries(ranges)) if (body[k] != null) need(body[k] >= lo && body[k] <= hi, 422, `${k} is out of range`)
+    need(!('name' in body) || body.name?.trim(), 422, 'Name is required')
+    if (body.phase && body.phase !== user.phase && !body.phase_started_on) body.phase_started_on = today
+    if (body.phase === null) body.phase_started_on = null
+    for (const k of ['name', 'height_cm', 'phase', 'phase_started_on', 'target_weight_kg', 'weekly_goal']) if (k in body) user[k] = body[k]
+    return showUser(user)
+  }],
+  ['PUT', '/auth/password', ({ user, body }) => {
+    need(user.password === body.current_password, 400, 'The current password is wrong')
+    need(body.new_password?.length >= 8, 422, 'The password needs at least 8 characters')
+    user.password = body.new_password
+    user.version++
+    return login(user)
+  }],
+  ['GET', '/admin/users', () => users.map((u) => {
+    const own = sessions.filter((s) => s.owner === u.id)
+    return { id: u.id, email: u.email, name: u.name, is_admin: u.is_admin, created_at: u.created_at, sessions: own.length, last_session_date: own.map((s) => s.date).sort().at(-1) ?? null }
+  }), 'admin'],
+  ['PUT', '/admin/users/:id/password', ({ p, body }) => {
+    const u = need(users.find((x) => x.id === p.id), 404, 'User not found')
+    need(body.new_password?.length >= 8, 422, 'The password needs at least 8 characters')
+    u.password = body.new_password
+    u.version++
+    return [204]
+  }, 'admin'],
+  ['DELETE', '/admin/users/:id', ({ p }) => {
+    const u = need(users.find((x) => x.id === p.id), 404, 'User not found')
+    need(!u.is_admin, 400, 'Admins cannot be deleted')
+    users.splice(users.indexOf(u), 1)
+    sessions = sessions.filter((s) => s.owner !== u.id)
+    measurements = measurements.filter((m) => m.owner !== u.id)
+    return [204]
+  }, 'admin'],
+  ['GET', '/measurements', ({ user, q }) => measurements.filter((m) => m.owner === user.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, Number(q.get('limit') || 100)).map(showMeasurement)],
+  ['PUT', '/measurements/:date', ({ user, body, p }) => {
+    const keys = ['weight_kg', 'body_fat_pct', 'chest_cm', 'waist_cm', 'hips_cm', 'shoulders_cm', 'arms_cm', 'thighs_cm']
+    const old = measurements.find((m) => m.owner === user.id && m.date === p.date)
+    const next = { id: id(), owner: user.id, date: p.date, notes: null, ...Object.fromEntries(keys.map((k) => [k, null])), ...old, ...Object.fromEntries(Object.entries(body).filter(([k]) => keys.includes(k) || k === 'notes')) }
+    need(keys.some((k) => next[k] != null), 422, 'Enter at least one value')
+    measurements = [...measurements.filter((m) => m !== old), next]
+    return showMeasurement(next)
+  }],
+  ['DELETE', '/measurements/:id', ({ user, p }) => {
+    const m = need(measurements.find((x) => x.owner === user.id && x.id === p.id), 404, 'Measurement not found')
+    measurements = measurements.filter((x) => x !== m)
+    return [204]
+  }],
+  ['GET', '/stats/overview', ({ user, q, mine }) => overview({ sessions: mine(), measurements: measurements.filter((m) => m.owner === user.id), categories, user, today: q.get('today') })],
+  ['GET', '/stats/exercises', ({ mine, showExercise }) => loggedExercises(mine(), showExercise)],
+  ['GET', '/stats/exercises/:id', ({ mine, p, showExercise }) => need(exerciseHistory(mine(), p.id, showExercise), 404, 'Not logged yet')],
+  ['PUT', '/exercises/:id/favorite', ({ user, p }) => {
+    need(exercises.some((e) => e.id === p.id), 404, 'Exercise not found')
+    user.favorites.add(p.id)
+    return [204]
+  }],
+  ['DELETE', '/exercises/:id/favorite', ({ user, p }) => {
+    user.favorites.delete(p.id)
+    return [204]
+  }],
   ['GET', '/admin/invites', () => [...invites].sort((a, b) => b.created_at.localeCompare(a.created_at)), 'admin'],
   ['POST', '/admin/invites', ({ body }) => {
     const email = body.email.toLowerCase()
@@ -122,24 +179,24 @@ const routes = [
     return [204]
   }, 'admin'],
   ['GET', '/categories', () => categories],
-  ['GET', '/exercises', ({ q, user }) => {
+  ['GET', '/exercises', ({ q, user, showExercise }) => {
     const squash = (s) => s.toLowerCase().replace(/[-\s]/g, '')
     const words = (q.get('q') || '').split(/\s+/).filter(Boolean).map(squash)
     const cat = categories.find((c) => c.id === Number(q.get('category_id')))
     const ids = !cat || cat.slug === 'full-body' ? null : [cat, ...(INCLUDES[cat.slug] || []).map((s) => bySlug[s])].map((c) => c.id)
     const found = exercises
-      .filter((e) => (e.owner === null || e.owner === user.id) && (!ids || ids.includes(e.category_id)) && words.every((w) => squash(e.name).includes(w)))
-      .sort((a, b) => b.is_common - a.is_common || a.name.localeCompare(b.name))
+      .filter((e) => (e.owner === null || e.owner === user.id) && (!ids || ids.includes(e.category_id)) && words.every((w) => squash(e.name).includes(w)) && (q.get('favorites') !== 'true' || user.favorites.has(e.id)))
+      .sort((a, b) => (words.length ? (squash(b.name) === words.join('')) - (squash(a.name) === words.join('')) : 0) || user.favorites.has(b.id) - user.favorites.has(a.id) || b.is_common - a.is_common || a.name.localeCompare(b.name))
     const offset = Number(q.get('offset') || 0)
     return { items: found.slice(offset, offset + Number(q.get('limit') || 50)).map(showExercise), total: found.length }
   }],
-  ['POST', '/exercises', ({ body, user }) => {
+  ['POST', '/exercises', ({ body, user, showExercise }) => {
     need(body.name?.trim() && FIELDS[body.tracking_type], 422, 'Name and tracking type are required')
     const e = { id: id(), name: body.name.trim(), category_id: body.category_id ?? null, tracking_type: body.tracking_type, equipment: body.equipment ?? null, primary_muscles: [], secondary_muscles: [], instructions: [], is_common: false, owner: user.id }
     exercises.push(e)
     return [201, showExercise(e)]
   }],
-  ['GET', '/exercises/:id', ({ p }) => {
+  ['GET', '/exercises/:id', ({ p, showExercise }) => {
     const { instructions, ...e } = need(exercises.find((x) => x.id === p.id), 404, 'Exercise not found')
     return { ...showExercise(e), instructions }
   }],
@@ -172,7 +229,7 @@ const routes = [
     sessions = sessions.filter((x) => x !== s)
     return [204]
   }],
-  ['POST', '/sessions/:id/exercises', ({ s, body }) => {
+  ['POST', '/sessions/:id/exercises', ({ s, body, showExercise }) => {
     need(!s.ended_at, 409, 'This session has ended')
     const exercise = need(exercises.find((e) => e.id === body.exercise_id), 404, 'Exercise not found')
     const se = { id: id(), position: s.exercises.length + 1, exercise, sets: [] }
@@ -195,7 +252,7 @@ const routes = [
     se.sets.forEach((x, i) => (x.set_number = i + 1))
     return [204]
   }],
-].map(([method, path, run, access]) => ({ method, run, access, re: new RegExp(`^${path.replace(/:(\w+)/g, '(?<$1>\\d+)')}$`) }))
+].map(([method, path, run, access]) => ({ method, run, access, re: new RegExp(`^${path.replace(/:(\w+)/g, (_, k) => `(?<${k}>${k === 'date' ? '[\\d-]+' : '\\d+'})`)}$`) }))
 
 let failure = { count: 0 }
 
@@ -211,12 +268,12 @@ function handle(req, url, body) {
   for (const r of routes) {
     const match = r.method === req.method && path.match(r.re)
     if (!match) continue
-    const user = users.find((u) => req.headers.authorization === `Bearer mock-${u.id}`)
+    const user = users.find((u) => req.headers.authorization === `Bearer mock-${u.id}-${u.version}`)
     if (r.access !== 'open') need(user, 401, 'Not signed in')
     if (r.access === 'admin') need(user.is_admin, 403, 'Admins only')
     expire()
-    const p = Object.fromEntries(Object.entries(match.groups || {}).map(([k, v]) => [k, Number(v)]))
-    const ctx = { p, body, user, q: url.searchParams, mine: () => sessions.filter((s) => s.owner === user.id) }
+    const p = Object.fromEntries(Object.entries(match.groups || {}).map(([k, v]) => [k, k === 'date' ? v : Number(v)]))
+    const ctx = { p, body, user, q: url.searchParams, today: ymd(new Date()), showExercise: user && showExerciseTo(user), mine: () => sessions.filter((s) => s.owner === user.id) }
     if (path.startsWith('/sessions/') && p.id) ctx.s = need(ctx.mine().find((s) => s.id === p.id), 404, 'Session not found')
     if (p.se) ctx.se = need(ctx.s.exercises.find((e) => e.id === p.se), 404, 'Exercise not found in this session')
     if (p.set) ctx.set = need(ctx.se.sets.find((x) => x.id === p.set), 404, 'Set not found')

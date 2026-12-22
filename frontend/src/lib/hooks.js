@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /** Run an async action once at a time, keeping its error for display. Resolves to undefined on failure. */
 export function useAction(fn) {
@@ -69,6 +69,32 @@ export function useOnVisible(fn) {
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
+}
+
+export function useMedia(queryText) {
+  const [matches, setMatches] = useState(() => window.matchMedia(queryText).matches)
+  useEffect(() => {
+    const media = window.matchMedia(queryText)
+    const on = () => setMatches(media.matches)
+    on()
+    media.addEventListener('change', on)
+    return () => media.removeEventListener('change', on)
+  }, [queryText])
+  return matches
+}
+
+/** Width of an element in px, for charts that draw at real size so their text never shrinks. */
+export function useWidth() {
+  const ref = useRef(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    setWidth(el.clientWidth)
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, width]
 }
 
 export function useDebounced(value, ms) {

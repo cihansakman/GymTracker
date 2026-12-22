@@ -38,5 +38,5 @@ export function AuthProvider({ children }) {
     check()
   }, [check, signOut])
 
-  return <AuthContext value={{ user, status, notice, check, signIn, signOut }}>{children}</AuthContext>
+  return <AuthContext value={{ user, status, notice, check, signIn, signOut, updateUser: setUser }}>{children}</AuthContext>
 }

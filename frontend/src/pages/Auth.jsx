@@ -4,6 +4,7 @@ import Animal from '../components/Animal'
 import { Button, ErrorNote, Field } from '../components/ui'
 import { api } from '../lib/api'
 import { MOODS } from '../lib/animals'
+import { checkPassword } from '../lib/password'
 import { useAction } from '../lib/hooks'
 import { useAuth } from '../state/auth'
 
@@ -55,8 +56,7 @@ export function Signup() {
   const signup = useAction(async () => {
     const body = { ...values, invite_code: values.invite_code.trim(), name: values.name.trim(), email: values.email.trim() }
     if (Object.values(body).some((v) => !v)) throw new Error('Fill in all four fields.')
-    if (body.password.length < 8) throw new Error('The password needs at least 8 characters.')
-    if (new TextEncoder().encode(body.password).length > 72) throw new Error('The password is too long. Use at most 72 characters.')
+    checkPassword(body.password)
     signIn(await api.post('/auth/signup', body))
   })
   return (
