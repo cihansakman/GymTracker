@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Animal from '../components/Animal'
+import { RecordMoment } from '../components/Cheer'
 import EndSummary from '../components/EndSummary'
 import ExerciseCard from '../components/ExerciseCard'
 import ExercisePicker from '../components/ExercisePicker'
+import Glance from '../components/Glance'
 import { PencilIcon, PlusIcon } from '../components/icons'
 import { CategoryPicker, MoodPicker } from '../components/Pickers'
 import { CategoryTags } from '../components/Plates'
+import QuickAdd, { StartingPoint } from '../components/QuickAdd'
+import { RestBar, RestSettings, useRest } from '../components/RestTimer'
 import { Button, ConfirmSheet, ErrorNote, Loading, PageHeader, Sheet } from '../components/ui'
 import { moodLabel } from '../lib/animals'
 import { api } from '../lib/api'
-import { formatClock, formatDay, formatLength, formatTime, wasAutoEnded } from '../lib/dates'
-import { useAction, useNow, useOnVisible } from '../lib/hooks'
+import { isDone, pickFocus, sessionVolume, workingCount } from '../lib/coach'
+import { formatDay, formatTime, wasAutoEnded } from '../lib/dates'
+import { useAction, useMedia, useOnVisible } from '../lib/hooks'
+import { draftFrom } from '../lib/routines'
 import { sameSet } from '../lib/sets'
+import { useAuth } from '../state/auth'
 import { useGym } from '../state/gym'
 
 export default function Session() {
@@ -64,24 +71,38 @@ export default function Session() {
 function SessionView({ session, apply, reload, loadError }) {
   const { categories, syncActive } = useGym()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const cut = useAuth().user.phase === 'cut'
+  const wide = useMedia('(min-width: 64rem)')
   const live = !session.ended_at
   const base = `/sessions/${session.id}`
-  const [openId, setOpenId] = useState(session.exercises.at(-1)?.id ?? null)
+  const [openId, setOpenId] = useState(() => pickFocus(session.exercises))
   const [sheet, setSheet] = useState(null) // add | edit | end | delete | done
   const [timedOut, setTimedOut] = useState(false)
-  const lastCard = useRef(null)
-  const scrollToNew = useRef(false)
+  const [record, setRecord] = useState(null)
+  const focused = useRef(null)
+  const timer = useRest(session.id)
+  // Sets are typed in while the session runs, for a past workout, and after it ended by itself.
+  const filling = !live && (timedOut || !!state?.filling)
+  const logging = live || filling
+  const setFilling = (on) => {
+    setTimedOut(false)
+    navigate('.', { replace: true, state: on ? { filling: true } : null })
+    window.scrollTo({ top: 0 })
+  }
 
   // Notice the automatic end while the page is open.
   const prevLive = useRef(live)
+  const stopRest = timer.stop
   useEffect(() => {
     if (prevLive.current && !live && wasAutoEnded(session)) {
       setTimedOut(true)
       setSheet((s) => (s === 'done' ? s : null))
       window.scrollTo({ top: 0 })
     }
+    if (!live) stopRest()
     prevLive.current = live
-  }, [live, session])
+  }, [live, session, stopRest])
 
   const patchItem = (itemId, change) =>
     apply((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === itemId ? { ...e, sets: change(e.sets) } : e)) }))
@@ -89,6 +110,12 @@ function SessionView({ session, apply, reload, loadError }) {
   // Exercises whose last save got no answer: it may have been stored, so look before sending again.
   const unsure = useRef(new Map())
   const addSet = async (item, payload) => {
+    if (live) timer.prepare()
+    const saved = await sendSet(item, payload)
+    if (live) timer.start()
+    return saved
+  }
+  const sendSet = async (item, payload) => {
     const knownIds = unsure.current.get(item.id)
     if (knownIds) {
       const fresh = await api.get(base)
@@ -116,13 +143,14 @@ function SessionView({ session, apply, reload, loadError }) {
   }
   const removeExercise = async (item) => {
     await ignoreMissing(api.del(`${base}/exercises/${item.id}`))
+    const rest = session.exercises.filter((e) => e.id !== item.id)
+    setOpenId((id) => (id === item.id ? pickFocus(rest) : id))
     apply((s) => ({ ...s, exercises: s.exercises.filter((e) => e.id !== item.id).map((e, i) => ({ ...e, position: i + 1 })) }))
   }
   const addExercise = async (exercise) => {
     try {
       const item = await api.post(`${base}/exercises`, { exercise_id: exercise.id })
       apply((s) => ({ ...s, exercises: withItem(s.exercises, item) }))
-      scrollToNew.current = true
       setOpenId(item.id)
       setSheet(null)
     } catch (e) {
@@ -130,11 +158,11 @@ function SessionView({ session, apply, reload, loadError }) {
       throw e
     }
   }
+  // Bring the exercise in focus fully into view, between the bars.
   useEffect(() => {
-    if (!scrollToNew.current) return
-    scrollToNew.current = false
-    lastCard.current?.scrollIntoView({ block: 'center' })
-  }, [session.exercises.length])
+    if (logging) focused.current?.scrollIntoView({ block: 'nearest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId])
 
   const end = useAction(async () => {
     apply(await api.post(`${base}/end`))
@@ -147,82 +175,97 @@ function SessionView({ session, apply, reload, loadError }) {
   })
 
   const setCount = session.exercises.reduce((n, e) => n + e.sets.length, 0)
+  const clearRecord = useCallback(() => setRecord(null), [])
+  const nextOf = (index) => {
+    const item = [...session.exercises.slice(index + 1), ...session.exercises.slice(0, index)].find((e) => !isDone(e))
+    return item && { name: item.exercise.name, onFocus: () => setOpenId(item.id) }
+  }
+  // With nothing in the session yet, the starting point holds the way to add, so the bar does not repeat it.
+  const empty = !session.exercises.length
+  const finish = (
+    <Button tone={empty ? 'plain' : 'quiet'} className={empty ? 'w-full' : 'lg:w-full'} onClick={() => (live ? setSheet('end') : setFilling(false))}>{live ? 'End session' : 'Done'}</Button>
+  )
+  const buttons = (
+    <div className="flex gap-2.5 lg:flex-col-reverse">
+      {finish}
+      {!empty && <Button tone="plain" className="flex-1 lg:w-full" onClick={() => setSheet('add')}><PlusIcon className="size-5" />Add exercise</Button>}
+    </div>
+  )
+  const bar = <RestBar timer={timer} idle={buttons} beside={!wide && <Button tone="plain" aria-label="Add exercise" className="!px-3.5" onClick={() => setSheet('add')}><PlusIcon /></Button>} />
 
   return (
-    <main className={`page pt-safe lg:max-w-[64rem] ${live ? 'pb-32 lg:pb-10' : 'pb-10'}`}>
+    <main className={`page pt-safe lg:max-w-[64rem] ${logging ? 'pb-40 lg:pb-10' : 'pb-10'}`}>
+      <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-oat" />
       <PageHeader title={live ? 'Session' : formatDay(session.date)} back="/">
         <Button tone="plain" className="!min-h-11 !px-3.5 !text-base" onClick={() => setSheet('edit')}><PencilIcon className="size-4" />Edit</Button>
       </PageHeader>
 
-      <div className="space-y-3">
-        {timedOut && (
-          <p role="status" className="rounded-xl bg-butter-pale px-3.5 py-3">
-            <strong>This session ended by itself at {formatTime(session.ended_at)}.</strong> Two hours is the limit. Your sets are saved, and you can still correct them or add missing ones.
-          </p>
-        )}
-        <div className="space-y-3 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
-        <div className="space-y-4 lg:sticky lg:top-6">
-        <section className="flex items-center gap-3.5 pb-1">
-          {session.mood && <Animal mood={session.mood} className="size-18" />}
-          <div className="min-w-0 flex-1">
-            {live ? <LiveClock session={session} onExpired={reload} /> : (
-              <p className="font-display text-xl leading-tight font-bold">
-                {formatLength(session)}
-                <span className="block font-sans text-[0.95rem] font-normal text-soft">
-                  {formatTime(session.started_at)} to {formatTime(session.ended_at)}{moodLabel(session.mood) && `, felt ${moodLabel(session.mood)}`}
-                </span>
-              </p>
-            )}
-            <CategoryTags categories={session.categories} className="mt-1 text-[0.95rem]" />
-          </div>
-        </section>
-        {live && (
-          <div className="hidden space-y-3 lg:block">
-            <Button className="w-full" onClick={() => setSheet('add')}><PlusIcon className="size-5" />Add exercise</Button>
-            <Button tone="plain" className="w-full" onClick={() => setSheet('end')}>End session</Button>
-          </div>
-        )}
-        <ErrorNote onRetry={reload}>{loadError?.message}</ErrorNote>
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="contents lg:sticky lg:top-6 lg:block lg:space-y-4">
+          <section className="-mt-1 flex items-center gap-3">
+            {session.mood && <Animal mood={session.mood} className={logging ? 'size-11 lg:size-18' : 'size-18'} />}
+            <div className="min-w-0 flex-1 text-[0.95rem]">
+              <CategoryTags categories={session.categories} />
+              <p className="text-soft">{live ? `Ends by itself at ${formatTime(session.auto_end_at)}` : `${formatTime(session.started_at)} to ${formatTime(session.ended_at)}${moodLabel(session.mood) ? `, felt ${moodLabel(session.mood)}` : ''}`}</p>
+            </div>
+          </section>
+          {timedOut && (
+            <p role="status" className="rounded-xl bg-butter-pale px-3.5 py-3">
+              <strong>This session ended by itself at {formatTime(session.ended_at)}.</strong> Two hours is the limit. Your sets are saved, and you can still correct them or add missing ones.
+            </p>
+          )}
+          {filling && !timedOut && <p className="rounded-xl bg-butter-pale px-3.5 py-3"><strong>Past workout.</strong> Fill in what you did, no clock is running.</p>}
+          <Glance session={session} sets={workingCount(session)} volume={sessionVolume(session)} rest={timer.length} onRest={() => setSheet('rest')} onExpired={reload} />
+          {logging && wide && (
+            <div className="space-y-3">
+              {bar}
+              {timer.rest && Date.now() < timer.rest.endsAt && buttons}
+            </div>
+          )}
+          {!logging && (
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+              <Button tone="plain" className={session.exercises.length ? '' : 'col-span-2'} onClick={() => setFilling(true)}><PlusIcon className="size-5" />Add sets</Button>
+              {session.exercises.length > 0 && <Button tone="plain" onClick={() => navigate('/routines/new', { state: { draft: draftFrom(session) } })}>Save as routine</Button>}
+            </div>
+          )}
+          <ErrorNote onRetry={reload}>{loadError?.message}</ErrorNote>
         </div>
-        <div className="space-y-3">
 
-        {!session.exercises.length && (live ? (
-          <button type="button" onClick={() => setSheet('add')} className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-pine/50 bg-card px-6 py-9 active:bg-pine-pale">
-            <span className="grid size-14 place-items-center rounded-full bg-pine text-white"><PlusIcon className="size-7" /></span>
-            <span className="font-display text-xl font-bold">Add your first exercise</span>
-          </button>
-        ) : (
-          <div className="rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center text-soft">No exercises were logged in this session.</div>
-        ))}
-        {session.exercises.map((item, i) => (
-          <div key={item.id} ref={i === session.exercises.length - 1 ? lastCard : null}>
-            <ExerciseCard
-              item={item}
-              live={live}
-              open={openId === item.id}
-              onToggle={() => setOpenId(openId === item.id ? null : item.id)}
-              onAddSet={addSet}
-              onUpdateSet={updateSet}
-              onDeleteSet={deleteSet}
-              onRemove={removeExercise}
-            />
+        <div className={logging ? 'space-y-2.5' : 'space-y-3'}>
+          {!session.exercises.length && (logging
+            ? <StartingPoint session={session} onAdd={addExercise} onSearch={() => setSheet('add')} />
+            : <p className="rounded-2xl border border-line bg-card p-5"><span className="block font-display text-lg font-semibold">You showed up</span><span className="text-soft">Nothing was written down here. If you remember the sets, you can still add them.</span></p>
+          )}
+          {session.exercises.map((item, i) => (
+            <div key={item.id} ref={openId === item.id ? focused : null} className="scroll-mt-24 scroll-mb-32">
+              <ExerciseCard
+                item={item}
+                logging={logging}
+                open={openId === item.id}
+                cut={cut}
+                next={nextOf(i)}
+                onFocus={() => setOpenId(item.id)}
+                onAddSet={addSet}
+                onUpdateSet={updateSet}
+                onDeleteSet={deleteSet}
+                onRemove={removeExercise}
+                onRecord={setRecord}
+              />
+            </div>
+          ))}
+          {logging && session.exercises.length > 0 && <div className="pt-2"><QuickAdd session={session} onAdd={addExercise} /></div>}
+          <div className="flex justify-center gap-6 pt-2">
+            {live && timer.rest && !wide && <button type="button" onClick={() => setSheet('end')} className="min-h-12 px-2 font-semibold underline underline-offset-4">End session</button>}
+            <button type="button" onClick={() => setSheet('delete')} className="min-h-12 px-2 font-semibold text-rust underline underline-offset-4">Delete session</button>
           </div>
-        ))}
-        <button type="button" onClick={() => setSheet('delete')} className="min-h-12 w-full font-semibold text-rust underline underline-offset-4">Delete session</button>
-        </div>
         </div>
       </div>
 
-      {live && (
-        <div className="bottom-bar lg:hidden">
-          <div className="page pb-safe flex gap-2.5 pt-2.5">
-            <Button tone="plain" onClick={() => setSheet('end')}>End session</Button>
-            <Button className="flex-1" onClick={() => setSheet('add')}><PlusIcon className="size-5" />Add exercise</Button>
-          </div>
-        </div>
-      )}
+      {logging && !wide && <div className="bottom-bar"><div className="page pb-safe pt-2.5">{bar}</div></div>}
+      <RecordMoment record={record} mood={session.mood} onDone={clearRecord} />
 
-      {sheet === 'add' && live && categories && <ExercisePicker session={session} onAdd={addExercise} onClose={() => setSheet(null)} />}
+      {sheet === 'rest' && live && <RestSettings timer={timer} onClose={() => setSheet(null)} />}
+      {sheet === 'add' && logging && categories && <ExercisePicker chosen={session.categories} onAdd={addExercise} onClose={() => setSheet(null)} />}
       {sheet === 'edit' && categories && <EditDetails session={session} categories={categories} apply={apply} onClose={() => setSheet(null)} />}
       {sheet === 'end' && (
         <ConfirmSheet title="End this session?" tone="primary" confirmLabel="End session" cancelLabel="Keep going" busy={end.busy} error={end.error} onConfirm={end.run} onClose={() => setSheet(null)}>
@@ -234,7 +277,7 @@ function SessionView({ session, apply, reload, loadError }) {
           {setCount ? `Its ${setCount === 1 ? 'logged set' : `${setCount} logged sets`} will be gone for good.` : 'It has no logged sets.'}
         </ConfirmSheet>
       )}
-      {sheet === 'done' && <EndSummary session={session} onClose={() => navigate('/', { replace: true })} />}
+      {sheet === 'done' && <EndSummary session={session} cut={cut} onClose={() => navigate('/', { replace: true })} />}
     </main>
   )
 }
@@ -247,25 +290,6 @@ const ignoreMissing = (promise) =>
   promise.catch((e) => {
     if (e.status !== 404) throw e
   })
-
-function LiveClock({ session, onExpired }) {
-  const now = useNow()
-  const left = new Date(session.auto_end_at).getTime() - now
-  const lastAsk = useRef(0)
-  useEffect(() => {
-    // The server decides. Ask again now and then in case this phone's clock runs ahead.
-    if (left <= 0 && now - lastAsk.current > 15000) {
-      lastAsk.current = now
-      onExpired()
-    }
-  }, [left, now, onExpired])
-  return (
-    <p>
-      <span className="font-display text-4xl leading-none font-bold tabular-nums">{formatClock((now - new Date(session.started_at)) / 1000)}</span>
-      <span className={`mt-1 block text-[0.95rem] ${left < 15 * 60000 ? 'font-semibold text-rust' : 'text-soft'}`}>Ends by itself at {formatTime(session.auto_end_at)}</span>
-    </p>
-  )
-}
 
 function EditDetails({ session, categories, apply, onClose }) {
   const [mood, setMood] = useState(session.mood)

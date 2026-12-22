@@ -3,7 +3,7 @@ import { localDate } from '../lib/dates'
 import { phaseText } from '../lib/phases'
 import { useAuth } from '../state/auth'
 import { useGym } from '../state/gym'
-import { HomeIcon, MailIcon, PeopleIcon, PersonIcon, PlayIcon, PlusIcon, TapeIcon, TrendIcon } from './icons'
+import { HomeIcon, ListIcon, MailIcon, PeopleIcon, PersonIcon, PlayIcon, PlusIcon, TapeIcon, TrendIcon } from './icons'
 
 const MAIN = [
   { to: '/', label: 'Home', Icon: HomeIcon },
@@ -20,13 +20,13 @@ const useStart = () => {
   const { active } = useGym()
   return active ? { to: `/sessions/${active.id}`, label: 'Continue', long: 'Continue session', Icon: PlayIcon, running: true } : { to: '/start', label: 'Start', long: 'Start session', Icon: PlusIcon }
 }
-const startTone = (running) => (running ? 'bg-butter text-ink [--edge:#b98b1f]' : 'bg-pine text-white [--edge:var(--color-pine-deep)]')
+const startTone = (running) => (running ? 'bg-butter text-ink [--edge:#b98b1f]' : 'bg-main text-white [--edge:var(--color-main-deep)]')
 
 function Tab({ to, label, Icon }) {
   return (
-    <NavLink to={to} end={to === '/'} className="group flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.8rem] font-semibold text-soft aria-[current=page]:text-pine-deep">
+    <NavLink to={to} end={to === '/'} className="group flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.8rem] font-semibold text-soft aria-[current=page]:text-main-deep">
       <span className="relative grid h-7.5 w-13 place-items-center">
-        <span className="absolute inset-0 scale-x-50 rounded-full bg-pine-pale opacity-0 transition duration-200 group-aria-[current=page]:scale-x-100 group-aria-[current=page]:opacity-100" />
+        <span className="absolute inset-0 scale-x-50 rounded-full bg-main-pale opacity-0 transition duration-200 group-aria-[current=page]:scale-x-100 group-aria-[current=page]:opacity-100" />
         <Icon className="relative size-6" />
       </span>
       {label}
@@ -52,8 +52,8 @@ export function BottomNav() {
 
 function SideLink({ to, label, Icon }) {
   return (
-    <NavLink to={to} end={to === '/'} className="group relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-soft transition-colors hover:bg-oat aria-[current=page]:bg-pine-pale aria-[current=page]:text-pine-deep">
-      <span className="absolute left-0 h-6 w-1 scale-y-0 rounded-full bg-pine transition-transform duration-200 group-aria-[current=page]:scale-y-100" />
+    <NavLink to={to} end={to === '/'} className="group relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-soft transition-colors hover:bg-oat aria-[current=page]:bg-main-pale aria-[current=page]:text-main-deep">
+      <span className="absolute left-0 h-6 w-1 scale-y-0 rounded-full bg-main transition-transform duration-200 group-aria-[current=page]:scale-y-100" />
       <Icon />
       {label}
     </NavLink>
@@ -73,7 +73,7 @@ export function Sidebar() {
         <start.Icon className="size-5" />{start.long}
       </Link>
       <nav aria-label="Main" className="space-y-1">
-        {MAIN.map((item) => <SideLink key={item.to} {...item} />)}
+        {[...MAIN.slice(0, 2), { to: '/routines', label: 'Routines', Icon: ListIcon }, ...MAIN.slice(2)].map((item) => <SideLink key={item.to} {...item} />)}
         {user.is_admin && (
           <>
             <p className="px-3 pt-6 pb-1 text-sm font-semibold text-soft">Admin</p>

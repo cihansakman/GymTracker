@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { buildHistory } from './history.js'
-import { exerciseHistory, loggedExercises, overview } from './stats.js'
+import { beforeSession, exerciseHistory, loggedExercises, overview } from './stats.js'
 
 const seed = JSON.parse(readFileSync(new URL('../../backend/app/seed/exercises.json', import.meta.url)))
 const TWO_HOURS = 2 * 3600 * 1000
@@ -47,6 +47,16 @@ users[0].phase_started_on = history.phaseStart
 for (const name of ['Barbell Bench Press', 'Barbell Back Squat', 'Pull-Up', 'Dumbbell Shrug']) users[0].favorites.add(exercises.find((e) => e.name === name).id)
 sessions.push(...history.sessions.slice(-2).map((s) => ({ ...s, id: id(), owner: 2, exercises: s.exercises.map((e) => ({ ...e, id: id() })) })))
 
+const named = (name) => exercises.find((e) => e.name === name)
+let routines = [
+  { name: 'Push day', cats: ['chest', 'shoulders', 'arms'], list: [['Barbell Bench Press', 4], ['Dumbbell Bench Press', 3], ['Barbell Overhead Press (Military Press)', 3], ['Triceps Pushdown', 3]] },
+  { name: 'Pull day', cats: ['back', 'arms'], list: [['Barbell Deadlift', 3], ['Pull-Up', 3], ['Bent Over Barbell Row', 3], ['Barbell Curl', 3]] },
+  { name: 'Everything', cats: ['full-body', 'cardio'], list: [['Barbell Back Squat', 4], ['Lying Close-Grip Barbell Triceps Extension Behind The Head', 3], ['Leg Press', 3], ['Pull-Up', 3], ['Plank', 2], ['Barbell Curl', 2], ['Bent Over Barbell Row', 3], ['Barbell Shrug', null], ['Crunches', 3], ['Barbell Hip Thrust', 3], ['Running, Treadmill', 1]] },
+].map(({ name, cats, list }, i) => ({
+  id: id(), owner: 1, name, last_used_on: i < 2 ? history.sessions.at(-1 - i * 3).date : null, categories: cats.map((c) => bySlug[c]),
+  exercises: list.map(([n, target_sets]) => ({ exercise: named(n), target_sets })).filter((x) => x.exercise),
+}))
+
 class Fail extends Error {
   constructor(status, detail) {
     super(detail)
@@ -58,7 +68,13 @@ const need = (value, status, detail) => {
   return value
 }
 const showExerciseTo = (user) => ({ owner, instructions, source_id, ...e }) => ({ ...e, is_favorite: user.favorites.has(e.id) })
-const showSession = ({ owner, ...s }) => ({ ...s, exercises: s.exercises.map((x) => ({ ...x, exercise: showExerciseTo(users.find((u) => u.id === owner))(x.exercise) })) })
+const showSession = ({ owner, ...s }) => {
+  const show = showExerciseTo(users.find((u) => u.id === owner))
+  const history = beforeSession(sessions.filter((x) => x.owner === owner), s)
+  return { ...s, exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id) })) }
+}
+const showItem = (s, item) => showSession(s).exercises.find((x) => x.id === item.id)
+const showRoutine = ({ owner, ...r }) => ({ ...r, exercises: r.exercises.map((x) => ({ ...x, exercise: showExerciseTo(users.find((u) => u.id === owner))(x.exercise) })) })
 const showUser = ({ password, version, favorites, created_at, ...u }) => u
 const showMeasurement = ({ owner, ...m }) => m
 const login = (u) => ({ access_token: `mock-${u.id}-${u.version}`, token_type: 'bearer', user: showUser(u) })
@@ -87,6 +103,31 @@ function checkSet(type, body) {
     out[f] = v
   }
   return out
+}
+
+function readRoutine(body) {
+  need(body.name?.trim() && body.name.trim().length <= 60 && body.category_ids?.length && body.exercises?.length && body.exercises.length <= 30, 422, 'A routine needs a name, a category and an exercise')
+  need(new Set(body.exercises.map((x) => x.exercise_id)).size === body.exercises.length, 422, 'An exercise can be in a routine only once')
+  return {
+    name: body.name.trim(),
+    categories: categories.filter((c) => body.category_ids.includes(c.id)),
+    exercises: body.exercises.map((x) => ({ exercise: need(exercises.find((e) => e.id === x.exercise_id), 404, 'Exercise not found'), target_sets: x.target_sets ?? null })),
+  }
+}
+
+function createSession(user, body, start, end) {
+  need(body.mood == null || MOODS.includes(body.mood), 422, 'Unknown mood')
+  need(body.category_ids?.length || body.routine_id, 422, 'Choose at least one category')
+  const routine = body.routine_id ? need(routines.find((r) => r.id === body.routine_id && r.owner === user.id), 404, 'Routine not found') : null
+  if (routine && (routine.last_used_on ?? '') < body.date) routine.last_used_on = body.date
+  const s = {
+    id: id(), owner: user.id, date: body.date, mood: body.mood ?? null, notes: null,
+    started_at: start.toISOString(), ended_at: end?.toISOString() ?? null, auto_end_at: new Date(+start + TWO_HOURS).toISOString(),
+    categories: body.category_ids?.length ? categories.filter((c) => body.category_ids.includes(c.id)) : routine.categories,
+    exercises: (routine?.exercises ?? []).map((x, i) => ({ id: id(), position: i + 1, target_sets: x.target_sets, exercise: x.exercise, sets: [] })),
+  }
+  sessions.push(s)
+  return s
 }
 
 const routes = [
@@ -181,7 +222,7 @@ const routes = [
   ['GET', '/categories', () => categories],
   ['GET', '/exercises', ({ q, user, showExercise }) => {
     const squash = (s) => s.toLowerCase().replace(/[-\s]/g, '')
-    const words = (q.get('q') || '').split(/\s+/).filter(Boolean).map(squash)
+    const words = (q.get('q') || '').split(/\s+/).filter(Boolean).map((w) => squash(w).replace(/s$/, ''))
     const cat = categories.find((c) => c.id === Number(q.get('category_id')))
     const ids = !cat || cat.slug === 'full-body' ? null : [cat, ...(INCLUDES[cat.slug] || []).map((s) => bySlug[s])].map((c) => c.id)
     const found = exercises
@@ -200,14 +241,28 @@ const routes = [
     const { instructions, ...e } = need(exercises.find((x) => x.id === p.id), 404, 'Exercise not found')
     return { ...showExercise(e), instructions }
   }],
+  ['GET', '/routines', ({ user }) => routines.filter((r) => r.owner === user.id).sort((a, b) => (b.last_used_on ?? '').localeCompare(a.last_used_on ?? '') || a.name.localeCompare(b.name)).map(showRoutine)],
+  ['POST', '/routines', ({ user, body }) => {
+    const r = { id: id(), owner: user.id, last_used_on: null, ...readRoutine(body) }
+    routines.push(r)
+    return [201, showRoutine(r)]
+  }],
+  ['PUT', '/routines/:id', ({ user, body, p }) => showRoutine(Object.assign(need(routines.find((r) => r.id === p.id && r.owner === user.id), 404, 'Routine not found'), readRoutine(body)))],
+  ['DELETE', '/routines/:id', ({ user, p }) => {
+    const r = need(routines.find((x) => x.id === p.id && x.owner === user.id), 404, 'Routine not found')
+    routines = routines.filter((x) => x !== r)
+    return [204]
+  }],
   ['POST', '/sessions', ({ body, user, mine }) => {
     need(!mine().some((s) => !s.ended_at), 409, 'A session is already open')
-    need(body.category_ids?.length && (body.mood == null || MOODS.includes(body.mood)), 422, 'Choose at least one category')
     need(Math.abs(Date.parse(body.date) - Date.parse(new Date().toISOString().slice(0, 10))) <= 864e5, 422, 'The date is too far from today')
-    const now = Date.now()
-    const s = { id: id(), owner: user.id, date: body.date, mood: body.mood ?? null, started_at: new Date(now).toISOString(), ended_at: null, auto_end_at: new Date(now + TWO_HOURS).toISOString(), notes: null, categories: categories.filter((c) => body.category_ids.includes(c.id)), exercises: [] }
-    sessions.push(s)
-    return [201, showSession(s)]
+    return [201, showSession(createSession(user, body, new Date(), null))]
+  }],
+  ['POST', '/sessions/past', ({ body, user }) => {
+    need([body.started_at, body.ended_at].every((t) => /(Z|[+-]\d\d:\d\d)$/.test(t)), 422, 'Times need an offset')
+    const [start, end] = [new Date(body.started_at), new Date(body.ended_at)]
+    need(end > start && end - start <= 6 * 36e5 && end <= Date.now() && Date.now() - start < 2 * 366 * 864e5, 422, 'The times of this workout are not valid')
+    return [201, showSession(createSession(user, body, start, end))]
   }],
   ['GET', '/sessions/active', ({ mine }) => mine().filter((s) => !s.ended_at).map(showSession)[0] ?? null],
   ['GET', '/sessions', ({ q, mine }) => mine()
@@ -229,12 +284,11 @@ const routes = [
     sessions = sessions.filter((x) => x !== s)
     return [204]
   }],
-  ['POST', '/sessions/:id/exercises', ({ s, body, showExercise }) => {
-    need(!s.ended_at, 409, 'This session has ended')
+  ['POST', '/sessions/:id/exercises', ({ s, body }) => {
     const exercise = need(exercises.find((e) => e.id === body.exercise_id), 404, 'Exercise not found')
-    const se = { id: id(), position: s.exercises.length + 1, exercise, sets: [] }
+    const se = { id: id(), position: s.exercises.length + 1, target_sets: null, exercise, sets: [] }
     s.exercises.push(se)
-    return [201, { ...se, exercise: showExercise(exercise) }]
+    return [201, showItem(s, se)]
   }],
   ['DELETE', '/sessions/:id/exercises/:se', ({ s, se }) => {
     s.exercises = s.exercises.filter((e) => e !== se)

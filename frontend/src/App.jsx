@@ -8,8 +8,11 @@ import Body from './pages/Body'
 import Favourites from './pages/Favourites'
 import Home from './pages/Home'
 import Invites from './pages/Invites'
+import PastWorkout from './pages/PastWorkout'
 import Profile from './pages/Profile'
 import Progress from './pages/Progress'
+import RoutineEditor from './pages/RoutineEditor'
+import Routines from './pages/Routines'
 import Session from './pages/Session'
 import Start from './pages/Start'
 import Users from './pages/Users'
@@ -69,10 +72,13 @@ function AppRoutes() {
               <Route path="/body" element={<Body />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/favourites" element={<Favourites />} />
+              <Route path="/routines" element={<Routines />} />
               {user.is_admin && <Route path="/invites" element={<Invites />} />}
               {user.is_admin && <Route path="/users" element={<Users />} />}
             </Route>
             <Route path="/start" element={<Start />} />
+            <Route path="/routines/:id" element={<RoutineEditor />} />
+            <Route path="/past" element={<PastWorkout />} />
             <Route path="/sessions/:id" element={<Session />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

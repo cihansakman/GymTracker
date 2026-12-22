@@ -2,16 +2,17 @@ import { useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useAction } from '../lib/hooks'
 import { TRACKING_TYPES } from '../lib/sets'
+import { countText } from '../lib/stats'
 import { useGym } from '../state/gym'
 import ExerciseBrowser, { chip } from './ExerciseBrowser'
-import { PlusIcon } from './icons'
+import { CheckIcon, PlusIcon } from './icons'
 import Plates from './Plates'
 import { Button, ErrorNote, Field, Sheet, Spinner } from './ui'
 
 const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band', 'other']
 
-/** `onAdd(exercise)` adds it to the session and rejects when that fails. */
-export default function ExercisePicker({ session, onAdd, onClose }) {
+/** `onAdd(exercise)` adds it and rejects when that fails. With `added` ids the sheet stays open to pick several. */
+export default function ExercisePicker({ chosen, added, onAdd, onClose }) {
   const { categories } = useGym()
   const [creating, setCreating] = useState(null)
   const [adding, setAdding] = useState(null)
@@ -24,25 +25,28 @@ export default function ExercisePicker({ session, onAdd, onClose }) {
     <Sheet title="Add exercise" full onClose={onClose}>
       <ExerciseBrowser
         hint
-        initialCategory={session.categories.length === 1 ? session.categories[0].id : null}
+        initialCategory={chosen.length === 1 ? chosen[0].id : null}
         note={<ErrorNote>{add.error && `Not added. ${add.error}`}</ErrorNote>}
         lead={(e, content) => (
-          <button type="button" disabled={add.busy} aria-label={`Add ${e.name}`} onClick={() => add.run(e)} className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 text-left active:bg-oat-deep">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-pine-pale text-pine">
-              {add.busy && adding === e.id ? <Spinner className="size-5" /> : <PlusIcon className="size-5" />}
+          <button type="button" disabled={add.busy || added?.has(e.id)} aria-label={`${added?.has(e.id) ? 'Added:' : 'Add'} ${e.name}`} onClick={() => add.run(e)} className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 text-left active:bg-oat-deep">
+            <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${added?.has(e.id) ? 'bg-main text-white' : 'bg-oat-deep'}`}>
+              {add.busy && adding === e.id ? <Spinner className="size-5" /> : added?.has(e.id) ? <CheckIcon className="size-5" /> : <PlusIcon className="size-5" />}
             </span>
             {content}
           </button>
         )}
       >
         {(current) => (
-          <button type="button" onClick={() => setCreating(current)} className="min-h-12 w-full rounded-xl font-semibold text-pine underline underline-offset-4">
+          <button type="button" onClick={() => setCreating(current)} className="min-h-12 w-full rounded-xl font-semibold text-ink underline underline-offset-4">
             Create your own exercise
           </button>
         )}
       </ExerciseBrowser>
+      {added && (
+        <div className="sheet-footer"><Button className="w-full" onClick={onClose}>{added.size ? `Done, ${countText(added.size, 'exercise')}` : 'Done'}</Button></div>
+      )}
       {creating && (
-        <CreateExercise initialName={creating.text} initialCategory={creating.category} categories={categories} onAdd={onAdd} onClose={() => setCreating(null)} />
+        <CreateExercise initialName={creating.text} initialCategory={creating.category} categories={categories} onAdd={async (e) => { await onAdd(e); setCreating(null) }} onClose={() => setCreating(null)} />
       )}
     </Sheet>
   )
@@ -77,7 +81,7 @@ function CreateExercise({ initialName, initialCategory, categories, onAdd, onClo
             <p className="mb-1.5 font-semibold">How do you log it?</p>
             <div className="grid grid-cols-2 gap-2">
               {TRACKING_TYPES.map((t) => (
-                <button key={t.id} type="button" aria-pressed={type === t.id} onClick={() => setType(t.id)} className={`min-h-14 rounded-xl border-2 px-3 py-1.5 text-left ${type === t.id ? 'border-pine bg-pine-pale' : 'border-line bg-card'}`}>
+                <button key={t.id} type="button" aria-pressed={type === t.id} onClick={() => setType(t.id)} className={`min-h-14 rounded-xl border-2 px-3 py-1.5 text-left ${type === t.id ? 'border-main bg-main-pale' : 'border-line bg-card'}`}>
                   <span className="block leading-tight font-semibold">{t.label}</span>
                   <span className="text-sm text-soft">{t.hint}</span>
                 </button>

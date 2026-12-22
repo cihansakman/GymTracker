@@ -4,7 +4,7 @@ import { LineChart } from '../components/charts'
 import ExerciseInfo, { exerciseMeta } from '../components/ExerciseInfo'
 import { NextIcon, SearchIcon } from '../components/icons'
 import Star from '../components/Star'
-import { Card, Choice, ErrorNote, PageHeader, SkeletonCards } from '../components/ui'
+import { Card, EmptyCard, Choice, ErrorNote, PageHeader, SkeletonCards } from '../components/ui'
 import { api } from '../lib/api'
 import { localDate, parseDate } from '../lib/dates'
 import { useLoad, useMedia } from '../lib/hooks'
@@ -25,11 +25,9 @@ export default function Progress() {
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!logged && !error && <SkeletonCards label="Loading your exercises" heights={['h-13', 'h-18', 'h-18', 'h-18', 'h-18']} className="space-y-3 lg:w-88" />}
       {logged?.length === 0 && (
-        <Card className="max-w-xl">
-          <h2 className="text-xl">Nothing to compare yet</h2>
-          <p className="mt-1 text-soft">Every exercise you log gets its own page here, with your best set and a chart over time.</p>
-          <Link to="/start" className="mt-2 flex min-h-11 items-center gap-0.5 self-start font-semibold text-pine">Start a session<NextIcon className="size-4" /></Link>
-        </Card>
+        <EmptyCard title="See yourself get stronger" action={{ to: '/start', label: 'Start a session' }}>
+          <p>Every exercise you log gets its own page here, with your best set and a chart over time.</p>
+        </EmptyCard>
       )}
       {logged?.length > 0 && (
         <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -48,7 +46,7 @@ function LoggedList({ logged, selected }) {
   const today = localDate()
   return (
     <div>
-      <label className="mb-3 flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-pine">
+      <label className="mb-3 flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-main">
         <SearchIcon className="size-5 text-soft" />
         <input type="search" aria-label="Search your exercises" placeholder="Search your exercises" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none placeholder:text-soft/70" />
       </label>
@@ -59,7 +57,7 @@ function LoggedList({ logged, selected }) {
             <Link
               to={`/progress/${exercise.id}`}
               aria-current={selected === exercise.id || undefined}
-              className={`flex h-full min-h-18 items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${selected === exercise.id ? 'border-pine bg-pine-pale' : 'border-line bg-card'}`}
+              className={`flex h-full min-h-18 items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${selected === exercise.id ? 'border-main bg-main-pale' : 'border-line bg-card'}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block leading-snug font-semibold">{exercise.name}</span>
@@ -107,7 +105,7 @@ function Detail({ id, back }) {
       )}
       <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-4 text-soft">
         <p>{exerciseMeta(exercise)}{isPerHand(exercise) && ', weights per hand'}</p>
-        <button type="button" onClick={() => setInfo(true)} className="min-h-11 font-semibold text-pine underline underline-offset-4">How to</button>
+        <button type="button" onClick={() => setInfo(true)} className="min-h-11 font-semibold text-ink underline underline-offset-4">How to</button>
       </div>
       </div>
 
@@ -158,7 +156,7 @@ function Detail({ id, back }) {
             </li>
           ))}
         </ul>
-        {!all && history.length > 8 && <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full font-semibold text-pine">Show all {history.length}</button>}
+        {!all && history.length > 8 && <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full font-semibold text-ink">Show all {history.length}</button>}
       </Card>
       {info && <ExerciseInfo exercise={exercise} onClose={() => setInfo(false)} />}
     </div>

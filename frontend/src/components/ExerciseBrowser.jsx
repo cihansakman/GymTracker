@@ -14,7 +14,7 @@ const FAVORITES = 'favorites'
 const HINT_KEY = 'gymtracker.starHint'
 
 export const chip = (on) =>
-  `flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 px-3 font-semibold ${on ? 'border-pine bg-pine-pale' : 'border-line bg-card'}`
+  `flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 px-3 font-semibold ${on ? 'border-main bg-main-pale' : 'border-line bg-card'}`
 
 /**
  * Search and browse the library, favourites first.
@@ -111,7 +111,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
   return (
     <>
       <div className="sticky top-0 z-10 -mx-4 space-y-2.5 border-b border-line bg-oat px-4 pt-1 pb-3">
-        <label className="flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-pine">
+        <label className="flex h-13 items-center gap-2.5 rounded-xl border-2 border-line bg-card px-3.5 focus-within:border-main">
           <SearchIcon className="size-5 text-soft" />
           <input
             type="search"
@@ -140,7 +140,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
       )}
       {hiddenFavorites && (
         <button type="button" onClick={() => setPicked(FAVORITES)} className="mt-1 min-h-11 text-left text-[0.95rem] text-soft">
-          No favourites in {categoryName}. <span className="font-semibold text-pine underline underline-offset-4">Show favourites</span>
+          No favourites in {categoryName}. <span className="font-semibold text-ink underline underline-offset-4">Show favourites</span>
         </button>
       )}
 

@@ -24,7 +24,7 @@ export default function Users() {
           <li key={u.id} className="flex flex-col rounded-2xl border border-line bg-card p-4">
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1 font-display text-lg leading-tight font-bold break-words">{u.name}</p>
-              {(u.is_admin || u.id === me.id) && <span className="shrink-0 rounded-md bg-pine-pale px-2 py-0.5 text-sm font-semibold text-pine-deep">{u.id === me.id ? 'You' : 'Admin'}</span>}
+              {(u.is_admin || u.id === me.id) && <span className="shrink-0 rounded-md bg-oat-deep px-2 py-0.5 text-sm font-semibold">{u.id === me.id ? 'You' : 'Admin'}</span>}
             </div>
             <p className="break-words text-soft">{u.email}</p>
             <p className="mt-2 text-[0.95rem]">

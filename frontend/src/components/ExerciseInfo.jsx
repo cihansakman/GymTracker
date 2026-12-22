@@ -33,7 +33,7 @@ export default function ExerciseInfo({ exercise, onClose }) {
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!data && !error && <Loading label="Loading instructions" />}
       {data && (data.instructions.length ? (
-        <ol className="list-decimal space-y-2.5 pb-3 pl-6 leading-relaxed marker:font-semibold marker:text-pine">
+        <ol className="list-decimal space-y-2.5 pb-3 pl-6 leading-relaxed marker:font-semibold marker:text-ink">
           {data.instructions.map((step, i) => <li key={i} className="pl-1">{step}</li>)}
         </ol>
       ) : (

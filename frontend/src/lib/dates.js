@@ -51,3 +51,14 @@ export function formatLength(session) {
 
 export const wasAutoEnded = (s) =>
   !!s.ended_at && new Date(s.ended_at).getTime() === new Date(s.auto_end_at).getTime()
+
+/** Local date and time, some minutes later, as ISO with the offset valid at that moment. */
+export function isoLocal(date, time, plusMinutes = 0) {
+  const [h, min] = time.split(':').map(Number)
+  const d = parseDate(date)
+  d.setHours(h, min, 0, 0)
+  const at = new Date(d.getTime() + plusMinutes * 60000)
+  const offset = -at.getTimezoneOffset()
+  const abs = Math.abs(offset)
+  return `${localDate(at)}T${pad(at.getHours())}:${pad(at.getMinutes())}:00${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+}

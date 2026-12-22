@@ -21,7 +21,7 @@ function AuthPage({ title, children }) {
 }
 
 const emailProps = { type: 'email', inputMode: 'email', autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
-const link = 'inline-flex min-h-11 items-center font-semibold text-pine underline underline-offset-4'
+const link = 'inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4'
 
 function useFields(initial) {
   const [values, setValues] = useState(initial)

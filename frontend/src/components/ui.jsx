@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, CloseIcon, NextIcon } from './icons'
 
 const TONES = {
-  primary: 'bg-pine text-white [--edge:var(--color-pine-deep)]',
+  primary: 'bg-main text-white [--edge:var(--color-main-deep)]',
   plain: 'bg-card text-ink border border-line',
+  quiet: 'text-ink !shadow-none active:bg-oat-deep',
   danger: 'bg-rust text-white [--edge:var(--color-rust-deep)]',
 }
 
@@ -63,7 +64,7 @@ export function Field({ label, hint, ...rest }) {
     <label className="block">
       <span className="mb-1.5 block font-semibold">{label}</span>
       <input
-        className="block h-13 w-full rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-pine focus:outline-1 focus:outline-offset-0 focus:outline-pine"
+        className="block h-13 w-full min-w-0 appearance-none rounded-xl border border-line bg-card px-4 text-[1.0625rem] placeholder:text-soft/60 focus:border-main focus:outline-1 focus:outline-offset-0 focus:outline-main"
         {...rest}
       />
       {hint && <span className="mt-1.5 block text-sm text-soft">{hint}</span>}
@@ -89,7 +90,7 @@ export function Card({ title, more, className = '', children }) {
         <header className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-[1.2rem] leading-tight">{title}</h2>
           {more && (
-            <Link to={more.to} className="-my-2.5 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pl-2 text-[0.95rem] font-semibold text-pine">
+            <Link to={more.to} className="-my-2.5 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pl-2 text-[0.95rem] font-semibold text-ink">
               {more.label}<NextIcon className="size-4" />
             </Link>
           )}
@@ -100,12 +101,25 @@ export function Card({ title, more, className = '', children }) {
   )
 }
 
+/** What a page is for, while it has nothing to show. `action` is an optional { to, label }. */
+export function EmptyCard({ title, action, className = '', children }) {
+  return (
+    <section className={`max-w-xl rounded-2xl bg-card p-5 shadow-[0_1px_2px_rgb(45_34_48/0.1),0_6px_18px_rgb(45_34_48/0.06)] ${className}`}>
+      <h2 className="text-[1.5rem] leading-tight">{title}</h2>
+      <div className="mt-1.5 space-y-2 text-soft">{children}</div>
+      {action && (
+        <Link to={action.to} className="key mt-5 flex min-h-12 items-center justify-center rounded-2xl bg-ink px-4 font-display text-lg font-semibold text-white [--edge:#000]">{action.label}</Link>
+      )}
+    </section>
+  )
+}
+
 export function Choice({ label, options, value, onChange }) {
   const name = useId()
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-oat-deep p-0.5">
       {options.map(([id, text]) => (
-        <label key={id} className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-1 text-center text-[0.95rem] leading-tight font-semibold text-soft transition-colors has-checked:bg-card has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-pine">
+        <label key={id} className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-1 text-center text-[0.95rem] leading-tight font-semibold text-soft transition-colors has-checked:bg-card has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-main">
           <input type="radio" name={name} className="sr-only" checked={value === id} onChange={() => onChange(id)} />
           {text}
         </label>
@@ -114,12 +128,12 @@ export function Choice({ label, options, value, onChange }) {
   )
 }
 
-export function PageHeader({ title, back, children }) {
+export function PageHeader({ title, back, onBack, children }) {
   const navigate = useNavigate()
   return (
     <header className="flex min-h-11 items-center gap-1 pb-4">
       {back && (
-        <IconButton label="Back" className="-ml-3" onClick={() => navigate(back)}>
+        <IconButton label="Back" className="-ml-3" onClick={onBack || (() => navigate(back))}>
           <BackIcon />
         </IconButton>
       )}

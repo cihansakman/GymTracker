@@ -21,6 +21,8 @@ export const FlatIcon = (p) => <Icon {...p}><path d="M4 12h16M16 8l4 4-4 4" /></
 export const TapeIcon = (p) => <Icon {...p}><rect x="3" y="8" width="18" height="8" rx="2" /><path d="M7.5 8v3M12 8v4M16.5 8v3" /></Icon>
 export const PlayIcon = (p) => <Icon {...p}><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></Icon>
 export const MedalIcon = (p) => <Icon {...p}><circle cx="12" cy="15" r="5.5" /><path d="M9 10L6 3.5M15 10l3-6.5M10.5 15l1.200 1.200 2-2.400" /></Icon>
+export const UpIcon = (p) => <Icon {...p}><path d="M6 14.500l6-6 6 6" /></Icon>
+export const ListIcon = (p) => <Icon {...p}><path d="M9.500 6.500h10M9.500 12h10M9.500 17.500h10M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01" /></Icon>
 export const MailIcon = (p) => <Icon {...p}><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4.5 8l7.5 5.5L19.5 8" /></Icon>
 export const PeopleIcon = (p) => <Icon {...p}><circle cx="9" cy="8.5" r="3.5" /><path d="M3 19.5c.5-3.5 2.800-5 6-5s5.5 1.5 6 5M15.5 5.300a3.5 3.5 0 0 1 0 6.400M17.800 15c1.900.7 2.900 2.200 3.200 4.5" /></Icon>
 export const KeyIcon = (p) => <Icon {...p}><circle cx="8" cy="15.5" r="4" /><path d="M11 12.5L19.5 4M16 7.5l3 3" /></Icon>

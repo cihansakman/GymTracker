@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom'
 import { moodLabel } from '../lib/animals'
 import { api, query } from '../lib/api'
 import { formatDay, formatLength, formatMonth, formatTime, localDate, monthRange } from '../lib/dates'
+import { bestSet, sessionVolume, workingCount } from '../lib/coach'
 import { useLoad, useOnVisible } from '../lib/hooks'
-import { countText } from '../lib/stats'
+import { describeSet } from '../lib/sets'
+import { countText, kgText } from '../lib/stats'
 import Animal from './Animal'
 import Calendar from './Calendar'
 import { BackIcon, NextIcon } from './icons'
 import Plates, { CategoryTags } from './Plates'
-import { ErrorNote, IconButton, Sheet } from './ui'
+import { ErrorNote, IconButton, Sheet, Skeleton } from './ui'
 
 /** The training calendar with its own month switching, legend and day details. */
 export default function MonthCalendar({ categories }) {
@@ -62,26 +64,52 @@ export default function MonthCalendar({ categories }) {
 }
 
 function DaySheet({ date, sessions, onClose }) {
+  const today = date === localDate()
   return (
     <Sheet title={formatDay(date)} onClose={onClose}>
-      {!sessions.length && <p className="pb-6 text-soft">{date === localDate() ? 'No session yet today.' : 'No session on this day.'}</p>}
-      <ul className="space-y-3 pb-2">
-        {sessions.map((s) => (
-          <li key={s.id}>
-            <Link to={`/sessions/${s.id}`} className="key flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
-              <Animal mood={s.mood} className="size-14" />
-              <span className="min-w-0 flex-1">
-                <CategoryTags categories={s.categories} className="font-semibold" />
-                <span className="mt-0.5 block text-[0.95rem] text-soft">
-                  {[formatTime(s.started_at), s.ended_at ? formatLength(s) : 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}
-                </span>
-                <span className="block text-[0.95rem] text-soft">{countText(s.exercise_count, 'exercise')}, {countText(s.set_count, 'set')}</span>
-              </span>
-              <NextIcon className="size-5 text-soft" />
-            </Link>
-          </li>
-        ))}
+      {!sessions.length && <p className="pb-4 text-soft">{today ? 'No session yet today.' : 'No session on this day.'}</p>}
+      <ul className="space-y-3">
+        {sessions.map((s) => <DaySession key={s.id} summary={s} />)}
       </ul>
+      <div className="space-y-2 py-3">
+        {today && !sessions.length && <Link to="/start" className={`${linkKey} bg-main text-white [--edge:var(--color-main-deep)]`}>Start a session</Link>}
+        {date <= localDate() && <Link to={`/past?date=${date}`} className={`${linkKey} border border-line bg-card`}>{sessions.length ? 'Log another workout' : 'Log a past workout'}</Link>}
+      </div>
     </Sheet>
+  )
+}
+const linkKey = 'key flex min-h-12 items-center justify-center rounded-2xl px-4 font-display text-lg font-semibold'
+
+/** One session of a day. Its exercises are fetched only now that the day is open. */
+function DaySession({ summary: s }) {
+  const { data, error, reload } = useLoad(() => api.get(`/sessions/${s.id}`), [s.id])
+  const volume = data && sessionVolume(data)
+  return (
+    <li className="rounded-2xl border border-line bg-card p-3">
+      <div className="flex items-center gap-3">
+        <Animal mood={s.mood} className="size-14" />
+        <div className="min-w-0 flex-1">
+          <CategoryTags categories={s.categories} className="font-semibold" />
+          <p className="mt-0.5 text-[0.95rem] text-soft">{[formatTime(s.started_at), s.ended_at ? formatLength(s) : 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}</p>
+          <p className="text-[0.95rem] text-soft">{data ? [countText(workingCount(data), 'working set'), volume > 0 && `${kgText(volume, 0)} volume`].filter(Boolean).join(', ') : countText(s.set_count, 'set')}</p>
+        </div>
+      </div>
+      <ErrorNote onRetry={reload}>{error}</ErrorNote>
+      {!data && !error && <Skeleton className="mt-3 h-24" />}
+      {data?.exercises.length > 0 && (
+        <ul className="mt-3 divide-y divide-line border-t border-line">
+          {data.exercises.map(({ id, exercise, sets }) => {
+            const best = bestSet(exercise.tracking_type, sets)
+            return (
+              <li key={id} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="min-w-0 leading-snug">{exercise.name}</span>
+                <span className="shrink-0 font-display font-semibold tabular-nums">{best ? describeSet(exercise.tracking_type, best) : 'no sets'}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <Link to={`/sessions/${s.id}`} className="-mb-1.5 flex min-h-11 items-center justify-center gap-1 border-t border-line font-semibold text-ink">Open full session<NextIcon className="size-4" /></Link>
+    </li>
   )
 }

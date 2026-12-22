@@ -44,6 +44,17 @@ function bestOf({ exercise, days }) {
   return { weight_kg: top.weight_kg, reps: top.reps, duration_s: top.duration_s, distance_m: top.distance_m, e1rm_kg: m && round(m), date: top.date }
 }
 
+/** `previous` and `best` for the exercises of one session, from the sessions before it. */
+export function beforeSession(sessions, session) {
+  const known = new Map(logs(sessions.filter((s) => s.started_at < session.started_at)).map((l) => [l.exercise.id, l]))
+  return (exerciseId) => {
+    const log = known.get(exerciseId)
+    if (!log) return { previous: null, best: null }
+    const { list, ...day } = log.days.at(-1)
+    return { previous: { ...day, sets: list }, best: bestOf(log) }
+  }
+}
+
 export const loggedExercises = (sessions, show) =>
   logs(sessions)
     .map((log) => ({ exercise: show(log.exercise), sessions: log.days.length, last_date: log.days.at(-1).date, best: bestOf(log) }))

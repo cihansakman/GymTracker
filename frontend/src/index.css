@@ -10,9 +10,11 @@
   --color-line: #d8d2c5;
   --color-ink: #2d2230;
   --color-soft: #665a69;
-  --color-pine: #2b6a66;
-  --color-pine-deep: #1b4a47;
-  --color-pine-pale: #d5e5de;
+  /* The one main colour: primary actions, selected states and chart highlights. Change these three to change it. */
+  --color-main: #2b6a66;
+  --color-main-deep: #1b4a47;
+  --color-main-pale: #d5e5de;
+  --color-mute: #a39b8e; /* quiet bars in charts */
   --color-butter: #f5cf6b;
   --color-butter-pale: #fbeec5;
   --color-rust: #a83a2a;
@@ -45,7 +47,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-pine);
+    outline: 3px solid var(--color-main);
     outline-offset: 2px;
   }
   dialog {

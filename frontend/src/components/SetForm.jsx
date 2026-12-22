@@ -8,13 +8,13 @@ const inputClass =
 const selectAll = (e) => e.target.select()
 
 function Stepper({ label, note, name, step, invalid, children, onStep }) {
-  const button = 'grid w-11 shrink-0 place-items-center text-pine active:bg-pine-pale'
+  const button = 'grid w-11 shrink-0 place-items-center text-ink active:bg-oat-deep'
   return (
     <div role="group" aria-label={label}>
       <p className="mb-1 text-sm font-semibold">
         {label} {note && <span className="rounded-md bg-butter-pale px-1.5 py-0.5">{note}</span>}
       </p>
-      <div className={`flex h-14 items-stretch overflow-hidden rounded-xl border-2 bg-card focus-within:border-pine ${invalid ? 'border-rust' : 'border-line'}`}>
+      <div className={`flex h-14 items-stretch overflow-hidden rounded-xl border-2 bg-card focus-within:border-main ${invalid ? 'border-rust' : 'border-line'}`}>
         <button type="button" aria-label={`${name}: minus ${step}`} onClick={() => onStep(-1)} className={button}><MinusIcon className="size-5" /></button>
         {children}
         <button type="button" aria-label={`${name}: plus ${step}`} onClick={() => onStep(1)} className={button}><PlusIcon className="size-5" /></button>
@@ -35,7 +35,7 @@ function NumberField({ label, note, value, onChange, step, unit = '', invalid, d
         value={value}
         onFocus={selectAll}
         onChange={(e) => onChange(e.target.value)}
-        className={inputClass}
+        className={`${inputClass} ${value.length > 4 && unit === ' km' ? '!text-[1.1rem]' : ''}`}
       />
     </Stepper>
   )

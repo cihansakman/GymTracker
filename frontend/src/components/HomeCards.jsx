@@ -32,7 +32,7 @@ export function ContinueBanner({ session, onExpired }) {
 }
 
 const INSIGHT_ICONS = { measure_due: TapeIcon, weight_stable: FlatIcon, wrong_way: TrendIcon, plateau: FlatIcon, neglected: CalendarIcon, inactive: CalendarIcon, goal_met: CheckIcon, record: MedalIcon }
-const INSIGHT_TONES = { warning: 'bg-rust-pale text-rust-deep', nudge: 'bg-butter-pale text-ink', praise: 'bg-pine-pale text-pine-deep' }
+const INSIGHT_TONES = { warning: 'bg-rust-pale text-rust-deep', nudge: 'bg-butter-pale text-ink', praise: 'bg-butter text-ink' }
 
 const insightTarget = (link, active) =>
   ({
@@ -57,7 +57,7 @@ export function Insights({ insights, active }) {
                 <h3 className="text-[1.05rem] leading-snug">{item.title}</h3>
                 <p className="mt-0.5 text-[0.95rem] leading-snug text-soft">{item.text}</p>
                 {target && (
-                  <Link to={target[0]} className="mt-auto -mb-1.5 flex min-h-11 items-center gap-0.5 self-start font-semibold text-pine">{target[1]}<NextIcon className="size-4" /></Link>
+                  <Link to={target[0]} className="mt-auto -mb-1.5 flex min-h-11 items-center gap-0.5 self-start font-semibold text-ink">{target[1]}<NextIcon className="size-4" /></Link>
                 )}
               </div>
             </li>
@@ -65,7 +65,7 @@ export function Insights({ insights, active }) {
         })}
       </ul>
       {insights.length > 2 && !all && (
-        <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full font-semibold text-pine md:hidden">Show {insights.length - 2} more</button>
+        <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full font-semibold text-ink md:hidden">Show {insights.length - 2} more</button>
       )}
     </section>
   )
@@ -90,7 +90,7 @@ export function GoalCard({ week, streak, empty }) {
         {Array.from({ length: slots }, (_, i) => {
           const date = week.dates[i]
           return date ? (
-            <m.span key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.05 * i, duration: 0.22, ease: 'easeOut' }} className="relative grid h-16 max-w-12 flex-1 place-items-center rounded-lg bg-pine text-[0.8rem] font-semibold text-white shadow-[inset_0_0_0_1px_var(--color-pine-deep)]">
+            <m.span key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.05 * i, duration: 0.22, ease: 'easeOut' }} className="relative grid h-16 max-w-12 flex-1 place-items-center rounded-lg bg-ink text-[0.8rem] font-semibold text-white">
               {parseDate(date).toLocaleDateString('en-GB', { weekday: 'short' })}
             </m.span>
           ) : <span key={i} className="relative h-16 max-w-12 flex-1 rounded-lg border-2 border-dashed border-[#b9b2a6] bg-card" />
@@ -256,7 +256,7 @@ export function Welcome({ hasBody, active }) {
         {steps.map((s) => (
           <li key={s.title}>
             <Link to={s.to} className="flex min-h-16 items-center gap-3 py-2.5">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${s.done ? 'bg-pine text-white' : 'border-2 border-line'}`}>{s.done && <CheckIcon className="size-4" />}</span>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${s.done ? 'bg-ink text-white' : 'border-2 border-line'}`}>{s.done && <CheckIcon className="size-4" />}</span>
               <span className="flex-1">
                 <span className="block font-semibold">{s.title}</span>
                 <span className="block text-[0.95rem] text-soft">{s.done ? 'Done' : s.text}</span>

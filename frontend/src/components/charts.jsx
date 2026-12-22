@@ -24,7 +24,7 @@ function Frame({ name, points, ticks, format, axis, height, place, children }) {
   const current = points[selected]
 
   return (
-    <div className="relative rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-pine">
+    <div className="relative rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-main">
       <p className="mb-1 flex flex-wrap items-baseline gap-x-2">
         <span className="font-display text-xl font-bold">{format(current.value)}</span>
         <span className="text-[0.95rem] text-soft">{current.label}</span>
@@ -75,7 +75,7 @@ export function BarChart({ points, height = 170, ...rest }) {
             <path
               key={p.key}
               className="bar-grow"
-              fill={i === selected ? 'var(--color-pine)' : '#79a59d'}
+              fill={i === selected ? 'var(--color-main)' : 'var(--color-mute)'}
               d={`M${xs[i] - w / 2} ${plot.bottom}V${top + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${plot.bottom}z`}
             />
           )
@@ -104,9 +104,9 @@ export function LineChart({ points, target, height = 210, ...rest }) {
             </>
           )}
           <line x1={xs[selected]} x2={xs[selected]} y1={plot.top} y2={plot.bottom} stroke="var(--color-soft)" />
-          <polyline points={points.map((p, i) => `${xs[i]},${y(p.value)}`).join(' ')} fill="none" stroke="var(--color-pine)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={points.map((p, i) => `${xs[i]},${y(p.value)}`).join(' ')} fill="none" stroke="var(--color-main)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           {points.map((p, i) => (i === selected || points.length <= 20) && (
-            <circle key={p.key} cx={xs[i]} cy={y(p.value)} r={i === selected ? 6.5 : 4} fill="var(--color-pine)" stroke="var(--color-card)" strokeWidth="2" />
+            <circle key={p.key} cx={xs[i]} cy={y(p.value)} r={i === selected ? 6.5 : 4} fill="var(--color-main)" stroke="var(--color-card)" strokeWidth="2" />
           ))}
         </>
       )}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ConfirmSheet, ErrorNote, Field, PageHeader, SkeletonCards } from '../components/ui'
+import { EmptyCard, Button, ConfirmSheet, ErrorNote, Field, PageHeader, SkeletonCards } from '../components/ui'
 import { api } from '../lib/api'
 import { copyText } from '../lib/clipboard'
 import { formatDay, localDate } from '../lib/dates'
@@ -38,13 +38,13 @@ export default function Invites() {
       <div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!invites && !error && <SkeletonCards label="Loading invites" heights={['h-32', 'h-32']} />}
-      {invites?.length === 0 && <p className="py-6 text-center text-soft">No invites yet.</p>}
+      {invites?.length === 0 && <EmptyCard title="Train together"><p>Codes you create show up here, ready to copy and send. You can also see who has joined.</p></EmptyCard>}
       <ul className="space-y-3">
         {invites?.map((invite) => (
           <li key={invite.id} className="rounded-2xl border border-line bg-card p-3.5">
             <div className="flex items-start gap-2">
               <p className="min-w-0 flex-1 font-semibold break-words">{invite.email}</p>
-              <span className={`shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold ${invite.used_at ? 'bg-oat-deep' : 'bg-pine-pale text-pine-deep'}`}>{invite.used_at ? 'Used' : 'Not used yet'}</span>
+              <span className={`shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold ${invite.used_at ? 'bg-oat-deep' : 'bg-butter-pale'}`}>{invite.used_at ? 'Used' : 'Not used yet'}</span>
             </div>
             {invite.used_at ? (
               <p className="text-sm text-soft">Joined {formatDay(localDate(new Date(invite.used_at)))}</p>

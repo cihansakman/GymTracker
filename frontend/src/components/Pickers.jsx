@@ -4,7 +4,7 @@ import Animal from './Animal'
 import { CheckIcon } from './icons'
 import Plates from './Plates'
 
-const picked = 'border-pine bg-pine-pale [--edge:var(--color-pine)]'
+const picked = 'border-main bg-main-pale [--edge:var(--color-main)]'
 const idle = 'border-line bg-card'
 
 export function MoodPicker({ value, onChange }) {
@@ -44,7 +44,7 @@ export function CategoryPicker({ categories, value, onChange }) {
           >
             <Plates categories={[c]} className="h-7 w-4" />
             <span className="min-w-0 flex-1">{c.name}</span>
-            {on && <CheckIcon className="size-5 text-pine" />}
+            {on && <CheckIcon className="size-5 text-main" />}
           </button>
         )
       })}

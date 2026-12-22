@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { m } from 'framer-motion'
+import { isDone, nextTarget, progressText, setMarks, topText, workingSets } from '../lib/coach'
 import { useAction } from '../lib/hooks'
 import { EMPTY_FORM, describeSet, formFromSet, isPerHand } from '../lib/sets'
+import { shortDay } from '../lib/stats'
 import ExerciseInfo, { exerciseMeta } from './ExerciseInfo'
-import { ChevronIcon, PencilIcon } from './icons'
+import { CheckIcon, ChevronIcon, MedalIcon, NextIcon, PencilIcon, TrendIcon } from './icons'
 import SetForm from './SetForm'
 import { Button, ConfirmSheet, ErrorNote, Sheet } from './ui'
 
@@ -21,68 +23,102 @@ function firstForm({ exercise, sets }) {
   return sets.length || !assisted ? formFromSet(sets.at(-1)) : { ...EMPTY_FORM, load: 'assisted' }
 }
 
-export default function ExerciseCard({ item, live, open, onToggle, onAddSet, onUpdateSet, onDeleteSet, onRemove }) {
-  const { exercise, sets } = item
+/**
+ * One exercise of a session. While `logging`, only the `open` one is large; the others are a single line.
+ * Otherwise it is an overview of what was done.
+ */
+export default function ExerciseCard({ item, logging, open, cut, next, onFocus, onAddSet, onUpdateSet, onDeleteSet, onRemove, onRecord }) {
+  const { exercise, sets, previous, best } = item
   const type = exercise.tracking_type
   const perHand = isPerHand(exercise)
   const [form, setForm] = useState(() => firstForm(item))
   const [problem, setProblem] = useState(null)
-  const [adding, setAdding] = useState(false)
+  const [fresh, setFresh] = useState(null) // the set saved last, to celebrate it once
   const [editing, setEditing] = useState(null)
   const [sheet, setSheet] = useState(null) // info | remove
-
-  // When the session ends under an open form, keep the form and what was typed.
-  const wasLive = useRef(live)
-  useEffect(() => {
-    if (wasLive.current && !live && open) setAdding(true)
-    wasLive.current = live
-  }, [live, open])
 
   const save = useAction(async (payload) => {
     const saved = await onAddSet(item, payload)
     setForm(formFromSet(saved))
-    if (!live) setAdding(false)
+    setFresh(saved.id)
+    // Close the keyboard: the next tap on a field selects its value again, and the rest timer is in view.
+    if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur()
+    const { mark } = setMarks(type, [...sets.filter((s) => s.id !== saved.id), saved], previous, best).at(-1)
+    if (mark === 'record') onRecord({ id: saved.id, name: exercise.name, text: describeSet(type, saved) })
   })
   const remove = useAction(() => onRemove(item))
 
+  const done = isDone(item)
+  const progress = progressText(item)
+
+  if (logging && !open) {
+    const summary = [progress, topText(type, sets)].filter(Boolean).join(' · ')
+    return (
+      <button type="button" onClick={onFocus} aria-expanded={false} className={`flex min-h-13 w-full items-center gap-2.5 rounded-xl border px-3 text-left ${done ? 'border-line bg-oat-deep/60 active:bg-card' : 'border-line bg-card active:bg-oat-deep'}`}>
+        {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-white"><CheckIcon className="size-4" /></span>}
+        <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
+        <span className="shrink-0 text-[0.95rem] text-soft tabular-nums">{summary}</span>
+        {!summary && <ChevronIcon className="size-5 text-soft" />}
+      </button>
+    )
+  }
+
   const labels = setLabels(sets)
-  const expanded = open || !live
-  const showForm = live ? open : adding
-  const workSets = sets.filter((s) => !s.is_warmup).length
-  const meta = exerciseMeta(exercise)
+  const marks = setMarks(type, sets, previous, best, { cut })
+  const workSets = workingSets(sets).length
+  const last = previous?.sets[workSets]
+  const after = previous?.sets.slice(workSets + 1, workSets + 4) ?? []
+  const fill = (values) => {
+    setProblem(null)
+    setForm(formFromSet({ ...values, is_warmup: false }))
+  }
 
   return (
-    <section className="rounded-2xl border border-line bg-card px-3 pb-1">
-      <h3 className="-mx-3">
-        <button type="button" onClick={onToggle} disabled={!live} aria-expanded={live ? open : undefined} className="flex min-h-15 w-full items-center gap-2 px-3 py-2 text-left">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[1.15rem] leading-tight">{exercise.name}</span>
-            <span className="block font-sans text-sm font-normal text-soft">
-              {!expanded && sets.length ? `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}, last ${describeSet(type, sets.at(-1))}` : `${meta}${perHand ? ' · kg per hand' : ''}`}
-            </span>
+    <section className={`rounded-2xl bg-card px-3 pb-1 ${logging ? 'border border-ink/20 shadow-[0_6px_20px_rgb(45_34_48/0.09)]' : 'border border-line'}`}>
+      <header className="flex items-start gap-3 pt-3 pb-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[1.2rem] leading-tight">{exercise.name}</h3>
+          <p className="text-sm text-soft">{exerciseMeta(exercise)}{perHand && ' · kg per hand'}</p>
+        </div>
+        {progress && (logging || item.target_sets) && (
+          <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display font-semibold ${done ? 'bg-ink text-white' : 'bg-oat'}`}>
+            {done && <CheckIcon className="size-4" />}{progress}
           </span>
-          {live && <ChevronIcon className={`size-5 text-soft transition-transform ${open ? 'rotate-180' : ''}`} />}
-        </button>
-      </h3>
+        )}
+      </header>
 
-      {expanded && (
-        <div className="space-y-3 pb-1">
-          {sets.length > 0 && (
+      <div className="space-y-3 pb-1">
+        {sets.length > 0 && (
+          <div>
+            {previous && (
+              <p className="flex justify-between text-sm text-soft"><span>Sets</span><span>Last time, {shortDay(previous.date)}</span></p>
+            )}
             <ul>
               {sets.map((s, i) => (
-                <m.li key={s.id} initial={live ? { opacity: 0, scale: 0.96 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.16 }}>
-                  <button type="button" onClick={() => setEditing(s)} aria-label={`Edit ${s.is_warmup ? 'warm-up' : `set ${labels[i]}`}: ${describeSet(type, s)}`} className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left active:bg-oat">
-                    <span className={`grid size-7 shrink-0 place-items-center rounded-lg font-display font-bold ${s.is_warmup ? 'bg-butter-pale' : 'bg-pine-pale text-pine-deep'}`}>{labels[i]}</span>
-                    <span className="flex-1 font-display text-[1.15rem] font-semibold tabular-nums">{describeSet(type, s)}</span>
-                    {s.is_warmup && <span className="text-sm text-soft">warm-up</span>}
-                    <PencilIcon className="size-4 text-soft" />
+                <m.li key={s.id} initial={s.id === fresh ? { opacity: 0, scale: 0.96 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.16 }}>
+                  <button type="button" onClick={() => setEditing(s)} aria-label={`Edit ${s.is_warmup ? 'warm-up' : `set ${labels[i]}`}: ${describeSet(type, s)}${markText(marks[i], type)}`} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg text-left active:bg-oat">
+                    <span className={`grid size-7 shrink-0 place-items-center rounded-lg font-display font-bold ${s.is_warmup ? 'bg-butter-pale' : 'bg-oat-deep'}`}>{labels[i]}</span>
+                    <span className="font-display text-[1.15rem] font-semibold tabular-nums">{describeSet(type, s)}</span>
+                    <PencilIcon className="size-3.5 text-soft/70" />
+                    <span className="min-w-0 flex-1 text-right text-[0.95rem]">
+                      {s.is_warmup ? <span className="text-soft">warm-up</span> : <Result {...marks[i]} type={type} fresh={s.id === fresh} />}
+                    </span>
                   </button>
                 </m.li>
               ))}
             </ul>
-          )}
-          {!live && !sets.length && !adding && <p className="text-soft">No sets logged.</p>}
-          {showForm && (
+          </div>
+        )}
+        {!logging && !sets.length && <p className="text-soft">No sets logged.</p>}
+
+        {logging && (
+          <>
+            {last && (
+              <div className={`grid gap-2.5 ${cut ? '' : 'grid-cols-2'}`}>
+                <FillButton label={cut ? `Match ${shortDay(previous.date)} and you win` : `Last time, ${shortDay(previous.date)}`} text={describeSet(type, last)} className={cut ? 'bg-butter-pale' : 'bg-oat text-soft'} onClick={() => fill(last)} />
+                {!cut && <FillButton label="Beat it" text={describeSet(type, nextTarget(type, last))} className="bg-butter-pale" onClick={() => fill(nextTarget(type, last))} />}
+              </div>
+            )}
             <SetForm
               type={type}
               perHand={perHand}
@@ -95,15 +131,19 @@ export default function ExerciseCard({ item, live, open, onToggle, onAddSet, onU
               setProblem={setProblem}
               submitLabel={form.warmup ? 'Log warm-up' : `Log set ${workSets + 1}`}
             />
-          )}
-          <div className="-mx-1 flex justify-between gap-2 text-[0.95rem]">
-            <button type="button" className={textButton} onClick={() => setSheet('info')}>How to</button>
-            {!live && !adding && <button type="button" className={textButton} onClick={() => setAdding(true)}>Add a set</button>}
-            {!live && adding && <button type="button" className={textButton} onClick={() => setAdding(false)}>Cancel</button>}
-            <button type="button" className={textButton} onClick={() => setSheet('remove')}>Remove</button>
-          </div>
+            {after.length > 0 && <p className="text-sm text-soft">Then, last time: {after.map((s) => describeSet(type, s)).join(', ')}</p>}
+            {done && next && (
+              <button type="button" onClick={next.onFocus} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-ink px-3.5 text-left font-semibold text-white">
+                <span className="min-w-0 flex-1 truncate">Next: {next.name}</span><NextIcon className="size-5" />
+              </button>
+            )}
+          </>
+        )}
+        <div className="-mx-1 flex justify-between gap-2 text-[0.95rem]">
+          <button type="button" className={textButton} onClick={() => setSheet('info')}>How to</button>
+          <button type="button" className={textButton} onClick={() => setSheet('remove')}>Remove</button>
         </div>
-      )}
+      </div>
 
       {editing && (
         <EditSet
@@ -123,6 +163,28 @@ export default function ExerciseCard({ item, live, open, onToggle, onAddSet, onU
         </ConfirmSheet>
       )}
     </section>
+  )
+}
+
+const FillButton = ({ label, text, className, onClick }) => (
+  <button type="button" onClick={onClick} className={`min-h-13 rounded-xl px-3 py-1 text-left active:bg-oat-deep ${className}`}>
+    <span className="block text-[0.8rem] leading-tight">{label}</span>
+    <span className="block font-display text-[1.1rem] leading-tight font-semibold tabular-nums">{text}</span>
+  </button>
+)
+
+const markText = ({ last, mark }, type) =>
+  `${mark === 'record' ? ', new record' : mark === 'beat' ? ', beat last time' : mark === 'held' ? ', matched last time' : ''}${last ? `, last time ${describeSet(type, last)}` : ''}`
+
+/** What this set did against the same set of last time. */
+function Result({ last, mark, type, fresh }) {
+  const text = last && describeSet(type, last)
+  if (!mark) return text && <span className="text-soft/80 tabular-nums">{text}</span>
+  const [Icon, tone] = mark === 'record' ? [MedalIcon, 'bg-butter text-ink'] : [mark === 'beat' ? TrendIcon : CheckIcon, 'bg-butter-pale text-ink']
+  return (
+    <m.span initial={fresh ? { scale: 0.5 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 480, damping: 14 }} className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-semibold tabular-nums ${tone}`}>
+      <Icon className="size-4" />{mark === 'record' ? 'Record' : text.length > 14 ? (mark === 'beat' ? 'beat it' : 'matched it') : `${mark === 'beat' ? 'beat' : 'held'} ${text}`}
+    </m.span>
   )
 }
 

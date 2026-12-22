@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PhaseIcon } from '../components/Animal'
-import { CheckIcon, KeyIcon, MailIcon, NextIcon, PeopleIcon, StarIcon } from '../components/icons'
+import { ListIcon, CheckIcon, KeyIcon, MailIcon, NextIcon, PeopleIcon, StarIcon } from '../components/icons'
 import { Button, Card, ErrorNote, Field, PageHeader, Sheet } from '../components/ui'
 import { api } from '../lib/api'
 import { readNumber } from '../lib/body'
@@ -26,7 +26,8 @@ export default function Profile() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
         <TrainingForm />
         <div className="space-y-4">
-          <Card className="!py-1">
+          <Card className="divide-y divide-line !py-1">
+            <Row to="/routines" icon={<ListIcon />} title="Routines" text="Your usual workouts, ready to start" />
             <Row to="/favourites" icon={<StarIcon filled />} title="Favourite exercises" text={favorites === null ? 'First in the list when you train' : favorites ? `${countText(favorites, 'exercise')}, first in the list when you train` : 'Pick the ones you do often'} />
           </Card>
           {user.is_admin && (
@@ -49,7 +50,7 @@ export default function Profile() {
 
 const Row = ({ to, icon, title, text }) => (
   <Link to={to} className="flex min-h-16 items-center gap-3 py-2">
-    <span className="text-pine">{icon}</span>
+    <span className="text-ink">{icon}</span>
     <span className="flex-1">
       <span className="block font-semibold">{title}</span>
       <span className="block text-sm text-soft">{text}</span>
@@ -96,13 +97,13 @@ function TrainingForm() {
           {Object.entries(PHASES).map(([id, p]) => {
             const on = form.phase === id
             return (
-              <button key={id} type="button" aria-pressed={on} onClick={() => choose(id)} className={`key flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 text-left ${on ? 'border-pine bg-pine-pale [--edge:var(--color-pine)]' : 'border-line bg-card'}`}>
+              <button key={id} type="button" aria-pressed={on} onClick={() => choose(id)} className={`key flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 text-left ${on ? 'border-main bg-main-pale [--edge:var(--color-main)]' : 'border-line bg-card'}`}>
                 <PhaseIcon phase={id} className="size-14" />
                 <span className="flex-1">
                   <span className="block font-display text-lg leading-tight font-semibold">{p.label}</span>
                   <span className="block text-[0.95rem] leading-snug text-soft">{p.line}</span>
                 </span>
-                {on && <CheckIcon className="text-pine" />}
+                {on && <CheckIcon className="text-main" />}
               </button>
             )
           })}
@@ -117,7 +118,7 @@ function TrainingForm() {
           <p className="mb-1.5 font-semibold">Training days per week</p>
           <div className="grid grid-cols-7 gap-1">
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <button key={n} type="button" aria-pressed={form.goal === n} onClick={() => patch({ goal: n })} className={`h-12 rounded-xl border-2 font-display text-lg font-semibold ${form.goal === n ? 'border-pine bg-pine text-white' : 'border-line bg-card'}`}>{n}</button>
+              <button key={n} type="button" aria-pressed={form.goal === n} onClick={() => patch({ goal: n })} className={`h-12 rounded-xl border-2 font-display text-lg font-semibold ${form.goal === n ? 'border-main bg-main-pale' : 'border-line bg-card'}`}>{n}</button>
             ))}
           </div>
         </div>
