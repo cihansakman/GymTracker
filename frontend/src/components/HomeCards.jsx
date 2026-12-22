@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { m } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
-import { formatClock, localDate, parseDate } from '../lib/dates'
+import { formatClock, localDate } from '../lib/dates'
 import { useAction, useNow } from '../lib/hooks'
 import { PHASES } from '../lib/phases'
 import { agoText, compact, countText, formatChange, kcalText, kgText, minutesText, shortDay } from '../lib/stats'
@@ -11,6 +10,7 @@ import Animal, { PhaseIcon } from './Animal'
 import { BarChart } from './charts'
 import { CalendarIcon, CheckIcon, FlatIcon, MedalIcon, NextIcon, TapeIcon, TrendIcon } from './icons'
 import { Card, Choice, ErrorNote } from './ui'
+import WeekStamps from './WeekStamps'
 
 export function ContinueBanner({ session, onExpired }) {
   const now = useNow()
@@ -71,9 +71,8 @@ export function Insights({ insights, active }) {
   )
 }
 
-/** The week as a barbell: every training day puts a plate on the bar. */
+/** This week against the weekly goal. */
 export function GoalCard({ week, streak, empty }) {
-  const slots = Math.max(week.goal, week.days_trained)
   const left = week.goal - week.days_trained
   return (
     <Card title="This week" more={{ to: '/profile', label: 'Edit goal' }}>
@@ -84,21 +83,9 @@ export function GoalCard({ week, streak, empty }) {
         </p>
         {streak > 0 && <p className="rounded-lg bg-butter-pale px-2.5 py-1 text-[0.95rem] font-semibold">{countText(streak, 'week')} in a row</p>}
       </div>
-      <div aria-hidden className="relative mt-4 flex h-16 items-center gap-1.5 pl-9">
-        <span className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#b9b2a6]" />
-        <span className="absolute left-6 h-7 w-2 rounded-sm bg-[#8d8578]" />
-        {Array.from({ length: slots }, (_, i) => {
-          const date = week.dates[i]
-          return date ? (
-            <m.span key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.05 * i, duration: 0.22, ease: 'easeOut' }} className="relative grid h-16 max-w-12 flex-1 place-items-center rounded-lg border border-[#d9b14c] bg-butter text-[0.8rem] font-semibold text-ink">
-              {parseDate(date).toLocaleDateString('en-GB', { weekday: 'short' })}
-            </m.span>
-          ) : <span key={i} className="relative h-16 max-w-12 flex-1 rounded-lg border-2 border-dashed border-[#b9b2a6] bg-card" />
-        })}
-        <span className="w-4 shrink-0" />
-      </div>
+      <WeekStamps trained={week.dates} showRest={!empty} />
       <p className="mt-3 text-[0.95rem] text-soft">
-        {left > 0 ? (empty ? 'Each training day loads one plate.' : `${left} more to load the bar by Sunday.`) : streak > 1 ? 'Bar loaded, streak alive.' : 'Bar loaded. Goal met.'}
+        {left > 0 ? (empty ? 'Each training day gets the animal of your mood.' : `${left} more to reach your goal by Sunday.`) : streak > 1 ? 'Goal met, streak alive.' : 'Goal met.'}
       </p>
     </Card>
   )

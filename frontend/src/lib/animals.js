@@ -181,6 +181,30 @@ export const ANIMALS = {
   },
 }
 
+/** A sleepy moon for the days off, on a 16x16 grid. */
+export const REST_DAY = {
+  under: 'm',
+  colors: { m: '#c3b6e6', d: '#9a8bc7', h: '#ddd4f3', z: '#8d80b3' },
+  rows: [
+    '................',
+    '..........zzzz..',
+    '............z...',
+    '....dd.....z....',
+    '...dm.....zzzz..',
+    '..dmm...........',
+    '.dmmh...........',
+    '.dmmm....zzz....',
+    '.dmhm.....z.....',
+    '.dmmmm...zzz....',
+    '.dmmmm..........',
+    '.dmmmhmm....d...',
+    '..dmmmmmmmmd....',
+    '...dmmmmmmd.....',
+    '....dddddd......',
+    '................',
+  ],
+}
+
 export const MOODS = Object.keys(ANIMALS)
 export const moodLabel = (mood) => ANIMALS[mood]?.label.toLowerCase()
 

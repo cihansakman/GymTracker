@@ -23,6 +23,13 @@ export function monthGrid(year, month) {
   return weeks
 }
 
+/** The seven dates of the week, from Monday. */
+export function weekDates(today = localDate()) {
+  const day = parseDate(today)
+  const monday = day.getDate() - ((day.getDay() + 6) % 7)
+  return Array.from({ length: 7 }, (_, i) => localDate(new Date(day.getFullYear(), day.getMonth(), monday + i)))
+}
+
 export function monthRange(year, month) {
   return { from: localDate(new Date(year, month, 1)), to: localDate(new Date(year, month + 1, 0)) }
 }

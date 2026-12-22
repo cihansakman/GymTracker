@@ -29,9 +29,13 @@ export default function MonthCalendar({ categories }) {
   const ready = data?.key === key
   const sessions = useMemo(() => (ready ? data.sessions : []), [data, ready])
   const days = useMemo(() => {
-    const ids = {}
-    for (const s of sessions) ids[s.date] = [...(ids[s.date] || []), ...s.categories.map((c) => c.id)]
-    return Object.fromEntries(Object.entries(ids).map(([d, list]) => [d, categories.filter((c) => list.includes(c.id))]))
+    const found = {}
+    for (const s of sessions) {
+      const day = (found[s.date] ??= { ids: [], mood: null })
+      day.ids.push(...s.categories.map((c) => c.id))
+      day.mood = s.mood ?? day.mood // the last session of a day decides
+    }
+    return Object.fromEntries(Object.entries(found).map(([date, { ids, mood }]) => [date, { mood, categories: categories.filter((c) => ids.includes(c.id)) }]))
   }, [sessions, categories])
 
   const move = (by) => {
