@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import String, delete, exists, func, or_
+from sqlalchemy import and_, delete, exists, func, or_, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -17,6 +17,8 @@ from app.schemas.exercises import (
     ExercisePage,
 )
 from app.schemas.types import MAX_ID, PathId, Text
+from app.search import Query as SearchQuery
+from app.search import entry
 
 router = APIRouter(tags=["exercises"])
 
@@ -80,35 +82,69 @@ async def search_exercises(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=MAX_ID)] = 0,
 ) -> ExercisePage:
-    filters = [visible_to(user.id)]
-    # Hyphens and spaces are dropped on both sides, so "pullup" and "pull-up" find "Pull Up".
-    name = func.translate(Exercise.name, "- ", "", type_=String)
-    words = q.replace("-", "").split()
-    filters += [name.icontains(word, autoescape=True) for word in words]
+    is_favorite = is_favorite_of(user.id)
+    filters = []
     if category_id is not None:
         filters += await in_category(db, category_id)
     if equipment:
         filters.append(Exercise.equipment == equipment)
-    is_favorite = is_favorite_of(user.id)
     if favorites:
         filters.append(is_favorite)
 
-    total = (await db.exec(select(func.count()).select_from(Exercise).where(*filters))).one()
-    exact = func.lower(name) == "".join(words).lower()
-    rows = await db.exec(
-        select(Exercise, is_favorite)
-        .where(*filters)
-        .order_by(
-            exact.desc(),
-            is_favorite.desc(),
-            Exercise.is_common.desc(),
-            func.lower(Exercise.name),
-            Exercise.id,
+    if q:
+        ids = await search(db, user.id, q, filters)
+        total, page = len(ids), ids[offset : offset + limit]
+        found = await db.exec(select(Exercise, is_favorite).where(Exercise.id.in_(page)))
+        rows = sorted(found, key=lambda row: page.index(row[0].id))
+    else:
+        filters.append(visible_to(user.id))
+        total = (await db.exec(select(func.count()).select_from(Exercise).where(*filters))).one()
+        rows = await db.exec(
+            select(Exercise, is_favorite)
+            .where(*filters)
+            .order_by(
+                is_favorite.desc(),
+                Exercise.is_common.desc(),
+                func.lower(Exercise.name),
+                Exercise.id,
+            )
+            .limit(limit)
+            .offset(offset)
         )
-        .limit(limit)
-        .offset(offset)
-    )
     return ExercisePage(items=[ExerciseOut.of(*row) for row in rows], total=total)
+
+
+async def search(db: AsyncSession, user_id: int, text: str, filters: list) -> list[int]:
+    """Ids of the matching exercises, best first."""
+    rows = (
+        await db.exec(
+            select(
+                Exercise.id,
+                Exercise.name,
+                Exercise.equipment,
+                Exercise.primary_muscles,
+                WorkoutCategory.name,
+                Exercise.is_common,
+                is_favorite_of(user_id),
+                and_(true(), *filters),
+            )
+            .join(WorkoutCategory, WorkoutCategory.id == Exercise.category_id, isouter=True)
+            .where(visible_to(user_id))
+        )
+    ).all()
+    # The whole library decides whether a word is a typo, not only the filtered part.
+    entries = [
+        entry(name, " ".join([equipment or "", category or "", *muscles]))
+        for _, name, equipment, muscles, category, *_ in rows
+    ]
+    query = SearchQuery(text, entries)
+    ranked = []
+    for item, (id_, name, *_, is_common, is_favorite, included) in zip(entries, rows):
+        if included and (rank := query.rank(item)):
+            exact, in_name, phrase, words = rank
+            order = (exact, in_name, is_favorite, is_common, phrase, words)
+            ranked.append((*(-int(value) for value in order), name.lower(), id_))
+    return [row[-1] for row in sorted(ranked)]
 
 
 @router.get("/exercises/{exercise_id}")

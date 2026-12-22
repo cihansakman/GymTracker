@@ -38,7 +38,7 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | POST /admin/invites | `{email}` | 201 Invite; 409 if registered or already has an unused code |
 | DELETE /admin/invites/{id} | unused only, else 409 | 204 |
 | GET /categories | | Category[] by position |
-| GET /exercises | `q, category_id, equipment, favorites=false, limit=50 (max 100), offset=0` | `{items: Exercise[], total}`; every word in `q` must match the name; order: exact name match, the user's favourites, common exercises, then by name. `favorites=true` returns only favourites. Matching ignores hyphens and spaces inside names (`pullup` finds Pull-Up). Filtering by `upper-body` also returns chest, back, shoulders and arms; `lower-body` also returns legs; `full-body` applies no category filter |
+| GET /exercises | `q, category_id, equipment, favorites=false, limit=50 (max 100), offset=0` | `{items: Exercise[], total}`, see Exercise search |
 | GET /exercises/{id} | | ExerciseDetail |
 | PUT /exercises/{id}/favorite | | 204; also when already a favourite |
 | DELETE /exercises/{id}/favorite | | 204; also when it was none |
@@ -55,6 +55,11 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | POST /sessions/{id}/exercises/{seId}/sets | set fields | 201 Set; numbered next |
 | PUT /sessions/{id}/exercises/{seId}/sets/{setId} | set fields | Set |
 | DELETE /sessions/{id}/exercises/{seId}/sets/{setId} | | 204; numbers close up |
+
+## Exercise search
+- **Matching:** every word in `q` must match the name, a muscle, the equipment or the category. Case, accents, hyphens and plurals do not matter, words may be joined or split (`pull ups`, `pullup`), and common abbreviations work (`db`, `rdl`, `ohp`). A word found nowhere in the library is treated as a typo of the closest known words.
+- **Order:** exact name, matches in the name, favourites, common exercises, names containing the whole phrase, whole words, then by name. Without `q`: favourites, common exercises, then by name.
+- **Filters:** `upper-body` also returns chest, back, shoulders and arms; `lower-body` also returns legs; `full-body` applies no category filter. `favorites=true` returns only favourites.
 
 ## Rules
 - A session open longer than 2 hours is ended with `ended_at = started_at + 2h`. This is applied whenever the user's sessions are read or written, before anything else. `auto_end_at` is always `started_at + 2h`.

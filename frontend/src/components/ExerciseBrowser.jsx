@@ -25,11 +25,13 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
   const categories = useGym().categories || []
   const { changed } = useFavorites()
   const [text, setText] = useState('')
-  const [filter, setFilter] = useState(initialCategory) // null | FAVORITES | category id
+  const [picked, setPicked] = useState(undefined) // null | FAVORITES | category id, once chosen by hand
   const [info, setInfo] = useState(null)
   const [favoriteTotal, setFavoriteTotal] = useState(null)
   const [showHint] = useState(() => hint && !localStorage.getItem(HINT_KEY))
   const q = useDebounced(text.trim(), 220)
+  // The preselected category is only for browsing: typing searches everything.
+  const filter = picked !== undefined ? picked : q ? null : initialCategory
 
   const [list, setList] = useState({ items: [], total: null, error: null, loading: true })
   const ticket = useRef(0)
@@ -99,7 +101,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
           el.parentElement.scrollLeft = el.offsetLeft - 80
         }
       }}
-      onClick={() => setFilter(id)}
+      onClick={() => setPicked(id)}
       className={chip(filter === id)}
     >
       {icon}{label}
@@ -137,7 +139,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
         <p className="mt-3 flex items-center gap-2.5 rounded-xl bg-butter-pale px-3 py-2.5 text-[0.95rem]"><StarIcon filled className="size-5" />Tap a star to keep that exercise at the top of this list.</p>
       )}
       {hiddenFavorites && (
-        <button type="button" onClick={() => setFilter(FAVORITES)} className="mt-1 min-h-11 text-left text-[0.95rem] text-soft">
+        <button type="button" onClick={() => setPicked(FAVORITES)} className="mt-1 min-h-11 text-left text-[0.95rem] text-soft">
           No favourites in {categoryName}. <span className="font-semibold text-pine underline underline-offset-4">Show favourites</span>
         </button>
       )}
@@ -148,7 +150,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
           <p className="text-soft">
             {filter === FAVORITES && !q ? 'No favourites yet. Star the exercises you do often and they will wait for you here.' : `Nothing matches${q && ` “${q}”`}${filter === FAVORITES ? ' in your favourites' : categoryName ? ` in ${categoryName}` : ''}.`}
           </p>
-          {filter !== null && <Button tone="plain" className="w-full" onClick={() => setFilter(null)}>{q ? 'Search all exercises' : 'Browse all exercises'}</Button>}
+          {filter !== null && <Button tone="plain" className="w-full" onClick={() => setPicked(null)}>{q ? 'Search all exercises' : 'Browse all exercises'}</Button>}
         </div>
       )}
 

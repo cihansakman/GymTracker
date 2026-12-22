@@ -34,7 +34,7 @@ async def test_search(client, alice, exercises, categories):
     assert await names(client, alice) == everything
     assert await names(client, alice, q="press BENCH") == [everything[0], everything[2]]
     assert await names(client, alice, q="bench squat") == []
-    assert await names(client, alice, q="%") == [everything[2]]
+    assert await names(client, alice, q="%") == []
     assert await names(client, alice, q="_") == []
     assert await names(client, alice, equipment="barbell") == [everything[0]]
     assert await names(client, alice, category_id=categories["back"]) == ["Pull Up"]
@@ -49,8 +49,21 @@ async def test_search_ignores_hyphens_and_spaces(client, alice, exercises):
     for q in ("pullup", "Pull-Up", "pull up", "PULL - UP"):
         assert await names(client, alice, q=q) == both, q
     assert await names(client, alice, q="pullup band") == [both[1]]
-    assert await names(client, alice, q="pull%up") == []
-    assert await names(client, alice, q="pull\\") == []
+    assert await names(client, alice, q="pull ups") == both
+    assert await names(client, alice, q="pulup") == both  # a typo
+
+
+async def test_search_with_filters_and_pages(client, alice, bob, exercises, categories):
+    async with SessionLocal() as db:
+        db.add(Exercise(name="Secret Bench", tracking_type="duration", user_id=bob.id))
+        await db.commit()
+    both = ["Barbell Bench Press", "Alternate Bench Press 100%"]
+    assert await names(client, alice, q="bench") == both
+    assert await names(client, alice, q="bench", limit=1, offset=1) == both[1:]
+    assert await names(client, alice, q="bench", offset=5) == []
+    assert await names(client, alice, q="bench", equipment="barbell") == both[:1]
+    # Known elsewhere in the library, so not treated as a typo of something in this category.
+    assert await names(client, alice, q="bench", category_id=categories["back"]) == []
 
 
 async def test_exact_name_comes_first(client, alice, exercises):
