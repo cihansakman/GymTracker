@@ -1,8 +1,6 @@
 # TODO
 
 ## Later
-- [ ] **Beat your last session:** show the previous sets of an exercise in faded text while logging, designed to push the user to improve their kg or reps, not just repeat them. Ideas to explore: a small suggested target (for example +2.5 kg or +1 rep), and a celebration when a set beats last time or sets a record. Faded values are never saved unless accepted.
-- [ ] Log a workout for a past day
-- [ ] Rest timer
+- [ ] **New main colour:** the green is everywhere and gets tiring. Try several main colours on the real screens (Home, workout, Start), compare them side by side, and choose one. Keep the warm background and the pixel animals; check contrast and that it stays apart from the category colours.
 - [ ] Data export and backup
 - [ ] Deployment (only when explicitly requested)
