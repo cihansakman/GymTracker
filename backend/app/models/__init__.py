@@ -19,13 +19,19 @@ class TrackingType(StrEnum):
     distance_duration = "distance_duration"
 
 
+class Phase(StrEnum):
+    bulk = "bulk"
+    cut = "cut"
+    maintain = "maintain"
+
+
 class Mood(StrEnum):
+    beast = "beast"  # raven
     strong = "strong"  # gorilla
     energetic = "energetic"  # rabbit
     calm = "calm"  # capybara
     tired = "tired"  # sloth
     sore = "sore"  # turtle
-    grumpy = "grumpy"  # cat
 
 
 def utcnow() -> datetime:
@@ -44,7 +50,33 @@ class User(SQLModel, table=True):
     hashed_password: str = Field(max_length=100)
     name: str = Field(max_length=80)
     is_admin: bool = Field(default=False)
+    token_version: int = Field(default=0, sa_column_kwargs={"server_default": "0"})  # see security
+    height_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    phase: str | None = Field(default=None, max_length=20)
+    phase_started_on: Date | None = None
+    target_weight_kg: Decimal | None = Field(default=None, sa_column=Column(Numeric(5, 2)))
+    weekly_goal: int = Field(default=3, sa_column_kwargs={"server_default": "3"})  # training days
     created_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
+
+
+class BodyMeasurement(SQLModel, table=True):
+    """One row per user and day. Every value is optional."""
+
+    __tablename__ = "body_measurements"
+    __table_args__ = (UniqueConstraint("user_id", "date", name="uq_body_measurements_day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id")
+    date: Date
+    weight_kg: Decimal | None = Field(default=None, sa_column=Column(Numeric(5, 2)))
+    body_fat_pct: Decimal | None = Field(default=None, sa_column=Column(Numeric(3, 1)))
+    chest_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    waist_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    hips_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    shoulders_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    arms_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    thighs_cm: Decimal | None = Field(default=None, sa_column=Column(Numeric(4, 1)))
+    notes: str | None = Field(default=None, max_length=500)
 
 
 class InviteCode(SQLModel, table=True):
@@ -89,6 +121,13 @@ class Exercise(SQLModel, table=True):
     )
     instructions: list[str] = Field(default_factory=list, sa_column=Column(JSONB, nullable=False))
     is_common: bool = Field(default=False)  # staple gym exercises, listed first
+
+
+class FavoriteExercise(SQLModel, table=True):
+    __tablename__ = "favorite_exercises"
+
+    user_id: int = Field(foreign_key="users.id", primary_key=True)
+    exercise_id: int = Field(foreign_key="exercises.id", primary_key=True, ondelete="CASCADE")
 
 
 class WorkoutSession(SQLModel, table=True):
