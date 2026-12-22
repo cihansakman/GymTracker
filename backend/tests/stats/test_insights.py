@@ -76,7 +76,9 @@ def test_plateau():
     assert insights.plateau(None) is None
     lift = Lift(7, "Squat", 1, TODAY, Decimal("82.50"), 5, Decimal(96), Decimal(96))
     insight = insights.plateau(lift)
-    assert insight.text.startswith("Squat: your best lately is 82.5 kg x 5. Try +2 kg")
+    assert insight.text.startswith("Squat: your best lately is 82.5 kg x 5. Try +2.5 kg")
+    dumbbell = insights.plateau(lift._replace(equipment="dumbbell"))
+    assert "Try +2 kg or" in dumbbell.text
     assert (insight.link.to, insight.link.exercise_id) == ("exercise", 7)
 
 

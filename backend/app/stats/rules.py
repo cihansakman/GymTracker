@@ -51,6 +51,7 @@ class Lift(NamedTuple):
     reps: int
     e1rm_kg: Decimal | None
     previous_e1rm_kg: Decimal | None
+    equipment: str | None = None
 
 
 class Weight(NamedTuple):

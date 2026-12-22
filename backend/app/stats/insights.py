@@ -84,11 +84,14 @@ def weight_trend(
 def plateau(lift: Lift | None) -> Insight | None:
     if lift is None:
         return None
+    # Dumbbells go up in steps of 2 kg, the rest by the smallest pair of plates.
+    step = "2" if "dumbbell" in (lift.equipment or "").lower() else "2.5"
     return Insight(
         kind="plateau",
         tone="nudge",
         title="Ready for a small step?",
-        text=f"{lift.name}: your best lately is {lift_text(lift)}. Try +2 kg or +1 rep next time.",
+        text=f"{lift.name}: your best lately is {lift_text(lift)}. "
+        f"Try +{step} kg or +1 rep next time.",
         link=InsightLink(to="exercise", exercise_id=lift.exercise_id),
     )
 

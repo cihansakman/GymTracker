@@ -139,7 +139,7 @@ Insights, at most 4, warnings first, then nudges, then praise. Texts are short, 
 | measure_due (nudge) | No measurement yet and at least 3 sessions, or the latest is 30 or more days old |
 | weight_stable (nudge) | Weight changed less than 0.5 kg over 28 or more days while the phase is bulk or cut |
 | wrong_way (warning) | Weight moved 1 kg or more against the phase (up in cut, down in bulk) since 28 or so days ago, within the phase |
-| plateau (nudge) | An exercise done in at least 4 sessions during the last 42 days whose best e1RM in the last 21 days does not beat the best before that. At most 1, the most trained; suggest a small step such as +2 kg or +1 rep |
+| plateau (nudge) | An exercise done in at least 4 sessions during the last 42 days whose best e1RM in the last 21 days does not beat the best before that. At most 1, the most trained; suggest a small step such as +2.5 kg (+2 kg for dumbbells) or +1 rep |
 | neglected (nudge) | Of Chest, Back, Shoulders, Arms, Legs: trained in the last 60 days but not in the last 14, while others were. At most 1 |
 | inactive (nudge) | At least 1 session ever, none in the last 7 days |
 | goal_met (praise) | The weekly goal is met |

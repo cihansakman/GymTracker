@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressText, setMarks, topText } from './coach'
+import { weightStep } from './sets'
 
 const set = (v) => ({ weight_kg: null, reps: null, duration_s: null, distance_m: null, is_warmup: false, ...v })
 const lift = (weight_kg, reps, more) => set({ weight_kg, reps, ...more })
@@ -8,8 +9,11 @@ describe('nextTarget', () => {
   it('weights: one more rep, then more weight with fewer reps from 10 on', () => {
     expect(nextTarget('weight_reps', lift(60, 8))).toEqual(lift(60, 9))
     expect(nextTarget('weight_reps', lift(60, 9))).toEqual(lift(60, 10))
-    expect(nextTarget('weight_reps', lift(60, 10))).toEqual(lift(62, 8))
-    expect(nextTarget('weight_reps', lift(11.25, 15))).toEqual(lift(13.25, 11))
+    expect(nextTarget('weight_reps', lift(60, 10))).toEqual(lift(62.5, 8))
+    expect(nextTarget('weight_reps', lift(11.25, 15))).toEqual(lift(13.75, 11))
+    expect(nextTarget('weight_reps', lift(14, 12), { step: weightStep({ equipment: 'dumbbell' }) })).toEqual(lift(16, 8))
+    expect(weightStep({ equipment: 'barbell' })).toBe(2.5)
+    expect(weightStep({ equipment: null })).toBe(2.5)
   })
   it('bodyweight, time and distance', () => {
     expect(nextTarget('bodyweight_reps', lift(-15, 12))).toEqual(lift(-15, 13))
@@ -29,7 +33,9 @@ describe('nextTarget', () => {
       ['bodyweight_reps', lift(null, 5)], ['bodyweight_reps', lift(-20, 5)], ['duration', set({ duration_s: 60 })],
       ['distance_duration', set({ duration_s: 1500, distance_m: 5000 })], ['distance_duration', set({ duration_s: 1500 })],
     ]
-    for (const [type, last] of cases) expect(compareSets(type, nextTarget(type, last), last)).toBe(1)
+    for (const [type, last] of cases) {
+      for (const step of [2, 2.5]) expect(compareSets(type, nextTarget(type, last, { step }), last)).toBe(1)
+    }
   })
 })
 

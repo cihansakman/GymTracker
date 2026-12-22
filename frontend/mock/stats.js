@@ -173,7 +173,7 @@ function insights({ all, sessions, measurements, records, body, user, today, aga
     const late = recent.filter((d) => between(d.date, today) < 21)
     return { l, n: recent.length, stuck: recent.length >= 4 && late.length > 0 && top(late) <= top(l.days.filter((d) => !late.includes(d))) }
   }).filter((x) => x.stuck).sort((a, b) => b.n - a.n)[0]
-  if (stuck) push('plateau', 'nudge', `${stuck.l.exercise.name} has levelled off`, `${stuck.n} sessions in six weeks at about the same level. Try +2 kg, or one more rep per set.`, 'exercise', stuck.l.exercise.id)
+  if (stuck) push('plateau', 'nudge', `${stuck.l.exercise.name} has levelled off`, `${stuck.n} sessions in six weeks at about the same level. Try +${stuck.l.exercise.equipment === 'dumbbell' ? 2 : 2.5} kg, or one more rep per set.`, 'exercise', stuck.l.exercise.id)
 
   const last = {}
   for (const l of all) last[l.exercise.category_id] = [last[l.exercise.category_id] ?? '', l.days.at(-1).date].sort().at(-1)

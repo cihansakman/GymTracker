@@ -111,6 +111,7 @@ async def load_lifts(db: AsyncSession, user_id: int, today: Date) -> list[rules.
             user_id,
             SessionExercise.exercise_id,
             Exercise.name,
+            Exercise.equipment,
             WorkoutSession.id.label("session_id"),
             WorkoutSession.date,
             WorkoutSession.started_at,
@@ -139,6 +140,7 @@ async def load_lifts(db: AsyncSession, user_id: int, today: Date) -> list[rules.
             lifts.c.reps,
             lifts.c.e1rm,
             lifts.c.previous,
+            lifts.c.equipment,
         )
         .where(lifts.c.date > today - timedelta(days=rules.PLATEAU_DAYS))
         .order_by(lifts.c.date.desc(), lifts.c.started_at.desc(), lifts.c.name, lifts.c.exercise_id)

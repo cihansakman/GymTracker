@@ -1,5 +1,5 @@
 import { formatClock } from './dates'
-import { WEIGHT_STEP, formatDistance, formatKg } from './sets'
+import { DUMBBELL_STEP, WEIGHT_STEP, formatDistance, formatKg } from './sets'
 import { countText } from './stats'
 
 // Comparing sets: what to try next, whether a set beat last time, and whether it is a record.
@@ -18,11 +18,11 @@ const values = (set, changes = {}) => ({
  * A small step up from the matching set of last time. In a cut the goal is to hold it.
  * Weights go up once 10 reps were reached, with fewer reps to make room for it.
  */
-export function nextTarget(type, last, { cut = false } = {}) {
+export function nextTarget(type, last, { cut = false, step = WEIGHT_STEP } = {}) {
   if (cut) return values(last)
   if (type === 'weight_reps') {
     return last.reps >= 10
-      ? values(last, { weight_kg: round(last.weight_kg + WEIGHT_STEP), reps: Math.max(8, last.reps - 4) })
+      ? values(last, { weight_kg: round(last.weight_kg + step), reps: Math.max(8, last.reps - 4) })
       : values(last, { reps: last.reps + 1 })
   }
   if (type === 'bodyweight_reps') return values(last, { reps: last.reps + 1 })
@@ -37,7 +37,7 @@ export function compareSets(type, a, b) {
   if (type === 'weight_reps') {
     const plain = both([a.weight_kg, a.reps], [b.weight_kg, b.reps])
     if (plain >= 0) return plain
-    const goal = nextTarget(type, b)
+    const goal = nextTarget(type, b, { step: DUMBBELL_STEP }) // the smallest step counts for every exercise
     const reachedGoal = a.weight_kg >= goal.weight_kg && a.reps >= goal.reps
     return reachedGoal || (a.reps <= 12 && b.reps <= 12 && e1rm(a) > e1rm(b) + 0.005) ? 1 : -1
   }

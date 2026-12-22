@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { m } from 'framer-motion'
 import { isDone, nextTarget, progressText, setMarks, topText, workingSets } from '../lib/coach'
 import { useAction } from '../lib/hooks'
-import { EMPTY_FORM, describeSet, formFromSet, isPerHand } from '../lib/sets'
+import { EMPTY_FORM, describeSet, formFromSet, isPerHand, weightStep } from '../lib/sets'
 import { shortDay } from '../lib/stats'
 import ExerciseInfo, { exerciseMeta } from './ExerciseInfo'
 import { CheckIcon, ChevronIcon, MedalIcon, NextIcon, PencilIcon, TrendIcon } from './icons'
@@ -31,6 +31,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
   const { exercise, sets, previous, best } = item
   const type = exercise.tracking_type
   const perHand = isPerHand(exercise)
+  const step = weightStep(exercise)
   const [form, setForm] = useState(() => firstForm(item))
   const [problem, setProblem] = useState(null)
   const [fresh, setFresh] = useState(null) // the set saved last, to celebrate it once
@@ -116,7 +117,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
             {last && (
               <div className={`grid gap-2.5 ${cut ? '' : 'grid-cols-2'}`}>
                 <FillButton label={cut ? `Match ${shortDay(previous.date)} and you win` : `Last time, ${shortDay(previous.date)}`} text={describeSet(type, last)} className={cut ? 'bg-butter-pale' : 'bg-oat text-soft'} onClick={() => fill(last)} />
-                {!cut && <FillButton label="Beat it" text={describeSet(type, nextTarget(type, last))} className="bg-butter-pale" onClick={() => fill(nextTarget(type, last))} />}
+                {!cut && <FillButton label="Beat it" text={describeSet(type, nextTarget(type, last, { step }))} className="bg-butter-pale" onClick={() => fill(nextTarget(type, last, { step }))} />}
               </div>
             )}
             <SetForm
