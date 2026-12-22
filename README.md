@@ -2,7 +2,7 @@
 
 A cozy, mobile-first web app for logging gym workouts: exercises, sets, weight and reps, plus daily mood, progress and body measurements. Designed mainly for iPhone 16 Pro.
 
-> **Status:** early. The first version runs locally: accounts, dashboard, workout sessions, progress and body measurements. It is not deployed anywhere.
+**Live app:** https://gym-tracker-six-zeta.vercel.app (accounts are by invitation only)
 
 ## Features
 
