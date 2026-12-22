@@ -130,6 +130,35 @@ class FavoriteExercise(SQLModel, table=True):
     exercise_id: int = Field(foreign_key="exercises.id", primary_key=True, ondelete="CASCADE")
 
 
+class Routine(SQLModel, table=True):
+    """A saved workout plan. Starting it copies its exercises into a new session."""
+
+    __tablename__ = "routines"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    name: str = Field(max_length=60)
+    last_used_on: Date | None = None
+    created_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
+
+
+class RoutineCategory(SQLModel, table=True):
+    __tablename__ = "routine_categories"
+
+    routine_id: int = Field(foreign_key="routines.id", primary_key=True, ondelete="CASCADE")
+    category_id: int = Field(foreign_key="workout_categories.id", primary_key=True)
+
+
+class RoutineExercise(SQLModel, table=True):
+    __tablename__ = "routine_exercises"
+
+    id: int | None = Field(default=None, primary_key=True)
+    routine_id: int = Field(foreign_key="routines.id", index=True, ondelete="CASCADE")
+    exercise_id: int = Field(foreign_key="exercises.id")
+    position: int
+    target_sets: int | None = None
+
+
 class WorkoutSession(SQLModel, table=True):
     __tablename__ = "workout_sessions"
     __table_args__ = (
@@ -165,6 +194,7 @@ class SessionExercise(SQLModel, table=True):
     session_id: int = Field(foreign_key="workout_sessions.id", index=True, ondelete="CASCADE")
     exercise_id: int = Field(foreign_key="exercises.id", index=True)
     position: int
+    target_sets: int | None = None  # copied from the routine
 
 
 class WorkoutSet(SQLModel, table=True):
