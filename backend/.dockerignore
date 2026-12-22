@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!alembic.ini
+!alembic/
+!app/
+!scripts/create_admin.py
+**/__pycache__/
+**/*.pyc
+**/.env*

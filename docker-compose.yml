@@ -1,0 +1,40 @@
+name: gymtracker
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gymtracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: gymtracker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-25432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gymtracker -d gymtracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://gymtracker:${POSTGRES_PASSWORD}@db:5432/gymtracker
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      FORWARDED_ALLOW_IPS: "*"  # only nginx and localhost can reach the API
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8280}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-5280}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
