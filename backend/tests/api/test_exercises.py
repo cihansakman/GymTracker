@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from app.core.db import SessionLocal
@@ -108,6 +110,7 @@ async def test_detail(client, alice, exercises, categories):
         "primary_muscles": ["chest"],
         "secondary_muscles": ["triceps"],
         "is_common": True,
+        "is_favorite": False,
         "instructions": ["Lie down.", "Press."],
     }
     assert (await client.get("/exercises/9999", headers=alice.headers)).status_code == 404
@@ -132,6 +135,7 @@ async def test_own_exercise_is_private(client, alice, bob, categories, start):
         "primary_muscles": [],
         "secondary_muscles": [],
         "is_common": False,
+        "is_favorite": False,
     }
     assert await names(client, alice, q="cable") == ["Cable Thing"]
     assert await names(client, bob, q="cable") == []
@@ -156,3 +160,78 @@ async def test_create_validation(client, alice, changes):
     response = await client.post("/exercises", json=body, headers=alice.headers)
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", next(iter(changes))]
+
+
+async def favorite(client, account, exercise_id: int, method: str = "PUT") -> int:
+    path = f"/exercises/{exercise_id}/favorite"
+    return (await client.request(method, path, headers=account.headers)).status_code
+
+
+async def test_favorites_come_first_and_filter(client, alice, bob, exercises):
+    plank, alternate = exercises["Plank"], exercises["Alternate Bench Press 100%"]
+    both = await asyncio.gather(*(favorite(client, alice, plank) for _ in range(5)))
+    assert both == [204] * 5
+    assert await favorite(client, alice, alternate) == 204
+
+    order = [
+        "Alternate Bench Press 100%",
+        "Plank",
+        "Barbell Bench Press",
+        "Pull Up",
+        "Running",
+    ]
+    assert await names(client, alice) == order
+    pages = [await names(client, alice, limit=1, offset=n) for n in range(5)]
+    assert [page[0] for page in pages] == order
+    # An exact match beats a favourite.
+    assert (await names(client, alice, q="barbell bench press"))[0] == "Barbell Bench Press"
+    response = await client.get("/exercises?favorites=true", headers=alice.headers)
+    assert response.json()["total"] == 2
+    assert [i["name"] for i in response.json()["items"]] == order[:2]
+    assert await names(client, alice, favorites=True, q="plank") == ["Plank"]
+
+    # Bob sees none of it, and removing his own changes nothing for Alice.
+    assert await names(client, bob, favorites=True) == []
+    assert (await names(client, bob))[0] == "Barbell Bench Press"
+    assert await favorite(client, bob, plank, "DELETE") == 204
+    assert await names(client, alice, favorites=True) == order[:2]
+    for _ in range(2):
+        assert await favorite(client, alice, plank, "DELETE") == 204
+    assert await names(client, alice, favorites=True) == order[:1]
+
+
+async def test_only_visible_exercises_can_be_favorites(client, alice, bob):
+    body = {"name": "Mine", "tracking_type": "duration"}
+    own = (await client.post("/exercises", json=body, headers=alice.headers)).json()["id"]
+    assert await favorite(client, bob, own) == 404
+    assert await favorite(client, alice, 9999) == 404
+    assert await favorite(client, alice, own) == 204
+
+
+async def test_is_favorite_everywhere(client, alice, exercises, start, add):
+    plank = exercises["Plank"]
+    session = await start(alice)
+    await favorite(client, alice, plank)
+    added = await client.post(
+        f"/sessions/{session['id']}/exercises",
+        json={"exercise_id": plank},
+        headers=alice.headers,
+    )
+    assert added.json()["exercise"]["is_favorite"] is True
+    other = await add(alice, session["id"], "Running")
+    entry = f"/sessions/{session['id']}/exercises/{added.json()['id']}"
+    for path in (entry, other):
+        body = {"duration_s": 60}
+        await client.post(f"{path}/sets", json=body, headers=alice.headers)
+
+    async def get(path: str):
+        return (await client.get(path, headers=alice.headers)).json()
+
+    assert (await get(f"/exercises/{plank}"))["is_favorite"] is True
+    detail = await get(f"/sessions/{session['id']}")
+    assert [e["exercise"]["is_favorite"] for e in detail["exercises"]] == [True, False]
+    logged = {
+        e["exercise"]["name"]: e["exercise"]["is_favorite"] for e in await get("/stats/exercises")
+    }
+    assert logged == {"Plank": True, "Running": False}
+    assert (await get(f"/stats/exercises/{plank}"))["exercise"]["is_favorite"] is True

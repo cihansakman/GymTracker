@@ -9,14 +9,14 @@ from datetime import date as Date
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, func, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.api.deps import DB, CurrentUser, check_categories, invalid
-from app.api.exercises import get_visible_exercise
+from app.api.deps import DB, CurrentUser, check_categories, check_near_today, invalid
+from app.api.exercises import get_visible_exercise, is_favorite_of
 from app.core.config import settings
 from app.models import (
     Exercise,
@@ -39,7 +39,7 @@ from app.schemas.sessions import (
     SetIn,
     SetOut,
 )
-from app.schemas.types import MAX_ID
+from app.schemas.types import PathId
 
 MAX_LENGTH = timedelta(minutes=settings.session_max_minutes)
 MAX_RANGE_DAYS = 62
@@ -72,8 +72,6 @@ async def end_overdue_sessions(user: CurrentUser, db: DB) -> None:
 router = APIRouter(
     prefix="/sessions", tags=["sessions"], dependencies=[Depends(end_overdue_sessions)]
 )
-
-PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
 async def get_owned(
@@ -147,7 +145,7 @@ async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
     categories = await load_categories(db, [workout.id])
     entries = (
         await db.exec(
-            select(SessionExercise, Exercise)
+            select(SessionExercise, Exercise, is_favorite_of(workout.user_id))
             .join(Exercise, Exercise.id == SessionExercise.exercise_id)
             .where(SessionExercise.session_id == workout.id)
             .order_by(SessionExercise.position, SessionExercise.id)
@@ -157,7 +155,7 @@ async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
     if entries:
         rows = await db.exec(
             select(WorkoutSet)
-            .where(WorkoutSet.session_exercise_id.in_([entry.id for entry, _ in entries]))
+            .where(WorkoutSet.session_exercise_id.in_([entry.id for entry, *_ in entries]))
             .order_by(WorkoutSet.set_number)
         )
         for row in rows:
@@ -170,10 +168,10 @@ async def load_detail(db: AsyncSession, workout: WorkoutSession) -> SessionOut:
             SessionExerciseOut(
                 id=entry.id,
                 position=entry.position,
-                exercise=ExerciseOut.model_validate(exercise),
+                exercise=ExerciseOut.of(exercise, is_favorite),
                 sets=sets[entry.id],
             )
-            for entry, exercise in entries
+            for entry, exercise, is_favorite in entries
         ],
     )
 
@@ -187,8 +185,7 @@ def add_categories(db: AsyncSession, session_id: int, category_ids: set[int]) ->
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def start_session(body: SessionIn, user: CurrentUser, db: DB) -> SessionOut:
-    if abs((body.date - utcnow().date()).days) > 1:
-        raise invalid(("body", "date"), "Must be today")
+    check_near_today(body.date, ("body", "date"))
     category_ids = set(body.category_ids)
     await check_categories(db, category_ids)
     workout = WorkoutSession(user_id=user.id, date=body.date, mood=body.mood)
@@ -307,7 +304,7 @@ async def add_exercise(
     workout = await get_owned(db, session_id, user.id, lock=True)
     if workout.ended_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "This session has ended")
-    exercise = await get_visible_exercise(db, body.exercise_id, user.id)
+    exercise, is_favorite = await get_visible_exercise(db, body.exercise_id, user.id)
     last = await db.exec(
         select(func.max(SessionExercise.position)).where(SessionExercise.session_id == session_id)
     )
@@ -319,7 +316,7 @@ async def add_exercise(
     return SessionExerciseOut(
         id=entry.id,
         position=entry.position,
-        exercise=ExerciseOut.model_validate(exercise),
+        exercise=ExerciseOut.of(exercise, is_favorite),
         sets=[],
     )
 

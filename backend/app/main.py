@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
-from app.api import admin, auth, exercises, sessions
+from app.api import admin, auth, exercises, measurements, sessions, stats
 from app.api.deps import limiter
 
 app = FastAPI(title="GymTracker", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -34,6 +34,6 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-for module in (auth, admin, exercises, sessions):
+for module in (auth, admin, exercises, sessions, measurements, stats):
     api.include_router(module.router)
 app.include_router(api)

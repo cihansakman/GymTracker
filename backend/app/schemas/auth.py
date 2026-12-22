@@ -1,10 +1,12 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.core.security import PASSWORD_MAX_BYTES
-from app.schemas.types import Email, Input, NoNul, Output
+from app.models import Phase
+from app.schemas.types import Email, Height, Input, NoNul, Output, TargetWeight
 
 
 def _fits_bcrypt(value: str) -> str:
@@ -21,11 +23,12 @@ NewPassword = Annotated[
 ]
 
 
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80), NoNul]
+
+
 class NewUser(BaseModel):
     email: Email
-    name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80), NoNul
-    ]
+    name: Name
     password: NewPassword
 
 
@@ -45,6 +48,41 @@ class UserOut(Output):
     email: str
     name: str
     is_admin: bool
+    height_cm: float | None
+    phase: Phase | None
+    phase_started_on: Date | None
+    target_weight_kg: float | None
+    weekly_goal: int
+
+
+class ProfilePatch(BaseModel):
+    """Only the fields that were sent are changed; name and weekly_goal cannot be null."""
+
+    name: Name = ""
+    height_cm: Height | None = None
+    phase: Phase | None = None
+    phase_started_on: Date | None = None
+    target_weight_kg: TargetWeight | None = None
+    weekly_goal: Annotated[int, Field(ge=1, le=7)] = 3
+
+
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, Field(max_length=1000)]
+    new_password: NewPassword
+
+
+class PasswordReset(BaseModel):
+    new_password: NewPassword
+
+
+class AdminUserOut(Output):
+    id: int
+    email: str
+    name: str
+    is_admin: bool
+    created_at: datetime
+    sessions: int
+    last_session_date: Date | None
 
 
 class TokenOut(BaseModel):

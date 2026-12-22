@@ -45,6 +45,11 @@ async def test_signup_then_login(client, invite, admin):
         "email": "new@example.com",
         "name": "New",
         "is_admin": False,
+        "height_cm": None,
+        "phase": None,
+        "phase_started_on": None,
+        "target_weight_kg": None,
+        "weekly_goal": 3,
     }
     headers = {"Authorization": f"Bearer {data['access_token']}"}
     assert (await client.get("/auth/me", headers=headers)).json() == data["user"]
@@ -162,24 +167,35 @@ async def test_authentication_is_required(client, alice):
         sign({"sub": str(alice.id)}),
         sign({"sub": "999", "exp": later}),
         sign({"sub": "abc", "exp": later}),
+        sign({"sub": str(alice.id), "exp": later, "ver": 1}),
+        sign({"sub": str(alice.id), "exp": later, "ver": None}),
         sign({"sub": str(alice.id), "exp": later}, "another-secret-that-is-32-bytes-long"),
     ]
     for token in tokens:
         response = await client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert response.status_code == 401
-    protected = ["/auth/me", "/categories", "/exercises", "/exercises/1", "/admin/invites"]
+    # Tokens from before token_version existed still work.
+    old = {"Authorization": f"Bearer {sign({'sub': str(alice.id), 'exp': later})}"}
+    assert (await client.get("/auth/me", headers=old)).status_code == 200
+
+    protected = ["/measurements", "/stats/overview?today=2026-01-01", "/stats/exercises"]
+    protected += ["/auth/me", "/categories", "/exercises", "/exercises/1", "/admin/invites"]
     protected += ["/sessions/active", "/sessions/1", "/sessions?from=2026-01-01&to=2026-01-31"]
     for path in protected:
         assert (await client.get(path)).status_code == 401, path
 
 
-async def test_invites_are_admin_only(client, alice):
-    calls = [("GET", ""), ("POST", ""), ("DELETE", "/1")]
-    for method, path in calls:
-        body = {"email": "x@example.com"} if method == "POST" else None
-        response = await client.request(
-            method, f"/admin/invites{path}", json=body, headers=alice.headers
-        )
+async def test_administration_is_admin_only(client, alice):
+    calls = [
+        ("GET", "/invites", None),
+        ("POST", "/invites", {"email": "x@example.com"}),
+        ("DELETE", "/invites/1", None),
+        ("GET", "/users", None),
+        ("PUT", "/users/1/password", {"new_password": PASSWORD}),
+        ("DELETE", "/users/1", None),
+    ]
+    for method, path, body in calls:
+        response = await client.request(method, f"/admin{path}", json=body, headers=alice.headers)
         assert response.status_code == 403
 
 

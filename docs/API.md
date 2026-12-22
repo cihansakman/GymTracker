@@ -4,17 +4,17 @@ Base path `/api`. JSON only. Auth: `Authorization: Bearer <token>`. Errors: `{"d
 
 ## Shapes
 ```
-User            {id, email, name, is_admin}
+User            {id, email, name, is_admin, height_cm|null, phase|null, phase_started_on|null, target_weight_kg|null, weekly_goal}
 Invite          {id, code, email, created_at, used_at|null}
 Category        {id, slug, name, color_hex}
-Exercise        {id, name, category_id|null, tracking_type, equipment|null, primary_muscles[], secondary_muscles[], is_common}
+Exercise        {id, name, category_id|null, tracking_type, equipment|null, primary_muscles[], secondary_muscles[], is_common, is_favorite}
 ExerciseDetail  Exercise + {instructions[]}
 Set             {id, set_number, weight_kg|null, reps|null, duration_s|null, distance_m|null, is_warmup}
 SessionExercise {id, position, exercise: Exercise, sets: Set[]}
 Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, notes|null, categories: Category[], exercises: SessionExercise[]}
 SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count}
 ```
-`mood`: strong, energetic, calm, tired, sore, grumpy.
+`mood`: beast, strong, energetic, calm, tired, sore.
 
 `tracking_type` decides the set fields (others must be null, otherwise 422):
 
@@ -38,8 +38,10 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | POST /admin/invites | `{email}` | 201 Invite; 409 if registered or already has an unused code |
 | DELETE /admin/invites/{id} | unused only, else 409 | 204 |
 | GET /categories | | Category[] by position |
-| GET /exercises | `q, category_id, equipment, limit=50 (max 100), offset=0` | `{items: Exercise[], total}`; every word in `q` must match the name; an exact name match comes first, then common exercises, then by name. Matching ignores hyphens and spaces inside names (`pullup` finds Pull-Up). Filtering by `upper-body` also returns chest, back, shoulders and arms; `lower-body` also returns legs; `full-body` applies no category filter |
+| GET /exercises | `q, category_id, equipment, favorites=false, limit=50 (max 100), offset=0` | `{items: Exercise[], total}`; every word in `q` must match the name; order: exact name match, the user's favourites, common exercises, then by name. `favorites=true` returns only favourites. Matching ignores hyphens and spaces inside names (`pullup` finds Pull-Up). Filtering by `upper-body` also returns chest, back, shoulders and arms; `lower-body` also returns legs; `full-body` applies no category filter |
 | GET /exercises/{id} | | ExerciseDetail |
+| PUT /exercises/{id}/favorite | | 204; also when already a favourite |
+| DELETE /exercises/{id}/favorite | | 204; also when it was none |
 | POST /exercises | `{name, category_id?, tracking_type, equipment?}` | 201 Exercise, private to the user |
 | POST /sessions | `{date, mood?, category_ids: [1+]}` | 201 Session; 409 if one is open; date must be within 1 day of the server's UTC date |
 | GET /sessions/active | | Session or `null` |
@@ -58,3 +60,76 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 - A session open longer than 2 hours is ended with `ended_at = started_at + 2h`. This is applied whenever the user's sessions are read or written, before anything else. `auto_end_at` is always `started_at + 2h`.
 - Exercises can be added only while the session is open (409 otherwise). Existing sets, and new sets on existing exercises, can still be corrected after it ends.
 - Emails are lowercased. Passwords: 8 characters minimum, 72 bytes maximum.
+
+## Profile and account
+`phase`: bulk, cut, maintain.
+
+| Route | Body / query | Returns |
+| --- | --- | --- |
+| PATCH /auth/me | any of `{name, height_cm, phase, phase_started_on, target_weight_kg, weekly_goal}` | User |
+| PUT /auth/password | `{current_password, new_password}` | `{access_token, token_type, user}`; 400 if the current one is wrong |
+
+- `height_cm` 100..250, `target_weight_kg` 30..300, `weekly_goal` 1..7. All except `name` and `weekly_goal` can be cleared with null.
+- Changing `phase` without `phase_started_on` sets the start to the server's UTC date. Clearing `phase` clears the start.
+- Tokens carry the user's `token_version` (missing counts as 0). Changing or resetting a password raises it, which signs out every other device.
+
+## Body measurements
+```
+Measurement {id, date, weight_kg|null, body_fat_pct|null, chest_cm|null, waist_cm|null, hips_cm|null, shoulders_cm|null, arms_cm|null, thighs_cm|null, notes|null}
+```
+
+| Route | Body / query | Returns |
+| --- | --- | --- |
+| GET /measurements | `limit=100` (max 500) | Measurement[] newest first |
+| PUT /measurements/{date} | any of the values | Measurement; creates the day or updates only the fields sent |
+| DELETE /measurements/{id} | | 204 |
+
+- At least one value must remain (422). The date cannot be more than 1 day after the server's UTC date.
+- Bounds: weight_kg 20..400, body_fat_pct 2..70, the rest 10..300.
+
+## Statistics
+Computed from the user's own data. `today` is the user's local date (within 1 day of UTC). Weeks start on Monday. Warm-up sets never count. Volume is `weight_kg * reps` as logged, for `weight_reps` sets only. e1RM is Epley: `weight * (1 + reps / 30)`, or the weight itself for 1 rep; only `weight_reps` sets of at most 12 reps.
+
+```
+GET /stats/overview?today=  ->
+{
+  week: {days_trained, goal, dates: [date]},
+  streak_weeks,                                  // weeks in a row that met the goal; the current week counts once met and never breaks it
+  month: {sessions, sessions_previous, volume_kg, volume_kg_previous, sets, minutes},   // previous = same days of last month
+  weeks: [{start, sessions, volume_kg, sets}],   // last 8 weeks, oldest first, empty weeks included
+  categories: [{category: Category, sets}],      // working sets by exercise category, last 28 days, most first
+  records: [{exercise_id, name, weight_kg, reps, e1rm_kg, previous_e1rm_kg, date, session_id}],  // last 30 days, newest first, max 5
+  body: {date, weight_kg, change_kg|null, change_days|null} | null,   // latest weight, change against the one closest to 30 days before it (at least 7 days apart)
+  total_sessions,
+  insights: [Insight]
+}
+Insight {kind, tone: "praise"|"nudge"|"warning", title, text, link: {to: "start"|"body"|"exercise", exercise_id|null} | null}
+
+GET /stats/exercises  ->  [{exercise: Exercise, sessions, last_date, best: BestSet|null}]   // logged by the user, latest first
+GET /stats/exercises/{id}  ->  {exercise: Exercise, best: BestSet|null, points: [{date, session_id, top_weight_kg|null, e1rm_kg|null, volume_kg|null, reps, duration_s|null, distance_m|null, sets}]}   // one per session, oldest first; 404 if never logged
+BestSet {weight_kg|null, reps|null, duration_s|null, distance_m|null, e1rm_kg|null, date}
+```
+
+A record needs an earlier session with that exercise to beat; the first time is not a record. The best set is by e1RM, then reps, duration or distance, whichever fits the tracking type.
+
+Insights, at most 4, warnings first, then nudges, then praise. Texts are short, friendly and concrete, with real numbers:
+
+| kind | When |
+| --- | --- |
+| measure_due (nudge) | No measurement yet and at least 3 sessions, or the latest is 30 or more days old |
+| weight_stable (nudge) | Weight changed less than 0.5 kg over 28 or more days while the phase is bulk or cut |
+| wrong_way (warning) | Weight moved 1 kg or more against the phase (up in cut, down in bulk) since 28 or so days ago, within the phase |
+| plateau (nudge) | An exercise done in at least 4 sessions during the last 42 days whose best e1RM in the last 21 days does not beat the best before that. At most 1, the most trained; suggest a small step such as +2.5 kg or +1 rep |
+| neglected (nudge) | Of Chest, Back, Shoulders, Arms, Legs: trained in the last 60 days but not in the last 14, while others were. At most 1 |
+| inactive (nudge) | At least 1 session ever, none in the last 7 days |
+| goal_met (praise) | The weekly goal is met |
+| record (praise) | A record in the last 7 days |
+
+## Administration
+Admins have every normal feature, plus these routes (403 for others):
+
+| Route | Body | Returns |
+| --- | --- | --- |
+| GET /admin/users | | `[{id, email, name, is_admin, created_at, sessions, last_session_date|null}]` oldest first |
+| PUT /admin/users/{id}/password | `{new_password}` | 204 |
+| DELETE /admin/users/{id} | | 204, removes the user and all their data; 400 for yourself or another admin |

@@ -1,0 +1,109 @@
+from datetime import date as Date
+from typing import Literal
+
+from app.schemas.exercises import CategoryOut, ExerciseOut
+from app.schemas.types import Output
+
+
+class WeekProgress(Output):
+    days_trained: int
+    goal: int
+    dates: list[Date]
+
+
+class MonthTotals(Output):
+    sessions: int
+    sessions_previous: int
+    volume_kg: float
+    volume_kg_previous: float
+    sets: int
+    minutes: int
+
+
+class WeekTotals(Output):
+    start: Date
+    sessions: int
+    volume_kg: float
+    sets: int
+
+
+class CategorySets(Output):
+    category: CategoryOut
+    sets: int
+
+
+class RecordOut(Output):
+    exercise_id: int
+    name: str
+    weight_kg: float
+    reps: int
+    e1rm_kg: float
+    previous_e1rm_kg: float
+    date: Date
+    session_id: int
+
+
+class BodyChange(Output):
+    date: Date
+    weight_kg: float
+    change_kg: float | None
+    change_days: int | None
+
+
+class InsightLink(Output):
+    to: Literal["start", "body", "exercise"]
+    exercise_id: int | None = None
+
+
+class Insight(Output):
+    kind: str
+    tone: Literal["praise", "nudge", "warning"]
+    title: str
+    text: str
+    link: InsightLink | None = None
+
+
+class Overview(Output):
+    week: WeekProgress
+    streak_weeks: int
+    month: MonthTotals
+    weeks: list[WeekTotals]
+    categories: list[CategorySets]
+    records: list[RecordOut]
+    body: BodyChange | None
+    total_sessions: int
+    insights: list[Insight]
+
+
+class BestSet(Output):
+    weight_kg: float | None
+    reps: int | None
+    duration_s: int | None
+    distance_m: int | None
+    e1rm_kg: float | None
+    date: Date
+
+
+class ExerciseSummary(Output):
+    exercise: ExerciseOut
+    sessions: int
+    last_date: Date
+    best: BestSet | None
+
+
+class ExercisePoint(Output):
+    date: Date
+    session_id: int
+    top_weight_kg: float | None
+    e1rm_kg: float | None
+    volume_kg: float | None
+    reps: int
+    duration_s: int | None
+    distance_m: int | None
+    sets: int
+
+
+class ExerciseProgress(Output):
+    exercise: ExerciseOut
+    best: BestSet | None
+    points: list[ExercisePoint]

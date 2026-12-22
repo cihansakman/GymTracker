@@ -36,9 +36,9 @@ async def add_sets(client, account, entry: str, *reps: int) -> list[dict]:
 
 async def test_full_workout(client, alice, start, add, categories):
     assert await get(client, alice, "/sessions/active") is None
-    session = await start(alice, "back", "chest", mood="strong")
+    session = await start(alice, "back", "chest", mood="beast")
     assert [c["slug"] for c in session["categories"]] == ["chest", "back"]
-    assert session["mood"] == "strong" and session["ended_at"] is None
+    assert session["mood"] == "beast" and session["ended_at"] is None
     assert session["notes"] is None and session["exercises"] == []
     started = datetime.fromisoformat(session["started_at"])
     assert datetime.fromisoformat(session["auto_end_at"]) - started == timedelta(hours=2)
@@ -85,7 +85,7 @@ async def test_start_validation(client, alice, categories):
     for changes in (
         {"category_ids": []},
         {"category_ids": [9999]},
-        {"mood": "happy"},
+        {"mood": "grumpy"},
         {"date": (today - timedelta(days=2)).isoformat()},
         {"date": (today + timedelta(days=2)).isoformat()},
     ):

@@ -37,18 +37,19 @@ async def verify_password(password: str, hashed: str | None) -> bool:
     return matches and hashed is not None
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int) -> str:
+    """Raising the user's token_version invalidates every token issued before."""
     now = datetime.now(UTC)
     expires = now + timedelta(minutes=settings.access_token_expire_minutes)
     return jwt.encode(
-        {"sub": str(user_id), "iat": now, "exp": expires},
+        {"sub": str(user_id), "ver": token_version, "iat": now, "exp": expires},
         settings.jwt_secret,
         algorithm=settings.jwt_algorithm,
     )
 
 
-def read_access_token(token: str) -> int | None:
-    """The user id, or None if the token is invalid or expired."""
+def read_access_token(token: str) -> tuple[int, int] | None:
+    """The user id and token version, or None if the token is invalid or expired."""
     try:
         payload = jwt.decode(
             token,
@@ -56,6 +57,6 @@ def read_access_token(token: str) -> int | None:
             algorithms=[settings.jwt_algorithm],
             options={"require": ["sub", "exp"]},
         )
-        return int(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError):
+        return int(payload["sub"]), int(payload.get("ver", 0))
+    except (jwt.InvalidTokenError, ValueError, TypeError):
         return None

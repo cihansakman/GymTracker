@@ -1,8 +1,8 @@
-from typing import Annotated
+from typing import Annotated, Self
 
 from pydantic import Field
 
-from app.models import TrackingType
+from app.models import Exercise, TrackingType
 from app.schemas.types import Id, Input, Output, Text
 
 
@@ -29,6 +29,12 @@ class ExerciseOut(Output):
     primary_muscles: list[str]
     secondary_muscles: list[str]
     is_common: bool
+    is_favorite: bool
+
+    @classmethod
+    def of(cls, exercise: Exercise, is_favorite: bool) -> Self:
+        """is_favorite depends on who asks, so it is not part of the Exercise row."""
+        return cls(**exercise.model_dump(), is_favorite=is_favorite)
 
 
 class ExerciseDetailOut(ExerciseOut):
