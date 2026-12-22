@@ -118,7 +118,7 @@ GET /stats/overview?today=  ->
   month: {sessions, sessions_previous, calories|null, calories_previous|null, sets, minutes},   // previous = same days of last month
   weeks: [{start, sessions, calories|null, sets, minutes}],   // last 8 weeks, oldest first, empty weeks included
   categories: [{category: Category, sets}],      // working sets by exercise category, last 28 days, most first
-  records: [{exercise_id, name, weight_kg, reps, e1rm_kg, previous_e1rm_kg, date, session_id}],  // last 30 days, newest first, max 5
+  records: [{exercise_id, name, weight_kg, reps, e1rm_kg, previous_e1rm_kg, date, session_id}],  // last 30 days, newest first, max 30
   body: {date, weight_kg, change_kg|null, change_days|null} | null,   // latest weight, change against the one closest to 30 days before it (at least 7 days apart)
   total_sessions,
   insights: [Insight]

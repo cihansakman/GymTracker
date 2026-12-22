@@ -16,7 +16,7 @@ from app.schemas.stats import BodyChange, MonthTotals, RecordOut, WeekProgress, 
 WEEK = timedelta(days=7)
 WEEKS_SHOWN = 8
 RECORD_DAYS = 30
-RECORDS_SHOWN = 5
+RECORDS_SHOWN = 30
 PLATEAU_DAYS = 42
 PLATEAU_RECENT_DAYS = 21
 PLATEAU_SESSIONS = 4

@@ -181,7 +181,7 @@ async def test_overview_stays_small_with_two_years_of_data(client, alice, exerci
         event.remove(engine.sync_engine, "before_cursor_execute", count)
     assert overview["total_sessions"] == 365
     assert overview["streak_weeks"] >= 100
-    assert len(overview["records"]) <= 5
+    assert len(overview["records"]) <= 30
 
 
 async def test_exercise_progress(client, alice, bob, exercises, today):

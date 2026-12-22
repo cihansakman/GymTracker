@@ -115,7 +115,7 @@ def test_records():
         lift(30, 90, 85),  # too long ago
     ]
     assert [r.date for r in find_records(lifts, TODAY)] == [TODAY, ago(29)]
-    assert len(find_records([lift(n, 101, 100) for n in range(9)], TODAY)) == 5
+    assert len(find_records([lift(n % 9, 101, 100) for n in range(40)], TODAY)) == 30
     assert find_records([], TODAY) == []
 
 
