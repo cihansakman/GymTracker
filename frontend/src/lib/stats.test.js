@@ -34,8 +34,8 @@ it('phase weeks count from 1 and survive clock changes', () => {
 
 describe('exercise measures', () => {
   it('offers only measures that hold values', () => {
-    const p = { e1rm_kg: null, top_weight_kg: 60, volume_kg: 900, reps: 15 }
-    expect(metricsFor('weight_reps', [p]).map((m) => m.id)).toEqual(['top', 'volume'])
+    const p = { e1rm_kg: null, top_weight_kg: 60, reps: 15 }
+    expect(metricsFor('weight_reps', [p]).map((m) => m.id)).toEqual(['top'])
     expect(metricsFor('bodyweight_reps', [{ reps: 20, top_weight_kg: null }]).map((m) => m.id)).toEqual(['reps'])
   })
   it('describes the best set', () => {

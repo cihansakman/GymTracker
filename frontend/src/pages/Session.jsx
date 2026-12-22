@@ -14,7 +14,7 @@ import { RestBar, RestSettings, useRest } from '../components/RestTimer'
 import { Button, ConfirmSheet, ErrorNote, Loading, PageHeader, Sheet } from '../components/ui'
 import { moodLabel } from '../lib/animals'
 import { api } from '../lib/api'
-import { isDone, pickFocus, sessionVolume, workingCount } from '../lib/coach'
+import { isDone, latestFirst, pickFocus, workingCount } from '../lib/coach'
 import { formatDay, formatTime, wasAutoEnded } from '../lib/dates'
 import { useAction, useMedia, useOnVisible } from '../lib/hooks'
 import { draftFrom } from '../lib/routines'
@@ -104,8 +104,14 @@ function SessionView({ session, apply, reload, loadError }) {
     prevLive.current = live
   }, [live, session, stopRest])
 
-  const patchItem = (itemId, change) =>
+  // The server estimates the calories of an ended session, so ask again after its sets change.
+  const recount = () => {
+    if (!live) api.get(base).then(({ calories }) => apply((s) => ({ ...s, calories })), () => {})
+  }
+  const patchItem = (itemId, change) => {
     apply((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === itemId ? { ...e, sets: change(e.sets) } : e)) }))
+    recount()
+  }
 
   // Exercises whose last save got no answer: it may have been stored, so look before sending again.
   const unsure = useRef(new Map())
@@ -146,6 +152,7 @@ function SessionView({ session, apply, reload, loadError }) {
     const rest = session.exercises.filter((e) => e.id !== item.id)
     setOpenId((id) => (id === item.id ? pickFocus(rest) : id))
     apply((s) => ({ ...s, exercises: s.exercises.filter((e) => e.id !== item.id).map((e, i) => ({ ...e, position: i + 1 })) }))
+    recount()
   }
   const addExercise = async (exercise) => {
     try {
@@ -176,8 +183,9 @@ function SessionView({ session, apply, reload, loadError }) {
 
   const setCount = session.exercises.reduce((n, e) => n + e.sets.length, 0)
   const clearRecord = useCallback(() => setRecord(null), [])
+  const shown = latestFirst(session.exercises)
   const nextOf = (index) => {
-    const item = [...session.exercises.slice(index + 1), ...session.exercises.slice(0, index)].find((e) => !isDone(e))
+    const item = [...shown.slice(index + 1), ...shown.slice(0, index)].find((e) => !isDone(e))
     return item && { name: item.exercise.name, onFocus: () => setOpenId(item.id) }
   }
   // With nothing in the session yet, the starting point holds the way to add, so the bar does not repeat it.
@@ -215,7 +223,7 @@ function SessionView({ session, apply, reload, loadError }) {
             </p>
           )}
           {filling && !timedOut && <p className="rounded-xl bg-butter-pale px-3.5 py-3"><strong>Past workout.</strong> Fill in what you did, no clock is running.</p>}
-          <Glance session={session} sets={workingCount(session)} volume={sessionVolume(session)} rest={timer.length} onRest={() => setSheet('rest')} onExpired={reload} />
+          <Glance session={session} sets={workingCount(session)} rest={timer.length} onRest={() => setSheet('rest')} onExpired={reload} />
           {logging && wide && (
             <div className="space-y-3">
               {bar}
@@ -236,7 +244,7 @@ function SessionView({ session, apply, reload, loadError }) {
             ? <StartingPoint session={session} onAdd={addExercise} onSearch={() => setSheet('add')} />
             : <p className="rounded-2xl border border-line bg-card p-5"><span className="block font-display text-lg font-semibold">You showed up</span><span className="text-soft">Nothing was written down here. If you remember the sets, you can still add them.</span></p>
           )}
-          {session.exercises.map((item, i) => (
+          {shown.map((item, i) => (
             <div key={item.id} ref={openId === item.id ? focused : null} className="scroll-mt-24 scroll-mb-32">
               <ExerciseCard
                 item={item}

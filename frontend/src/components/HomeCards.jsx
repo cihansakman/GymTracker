@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { formatClock, localDate, parseDate } from '../lib/dates'
 import { useAction, useNow } from '../lib/hooks'
 import { PHASES } from '../lib/phases'
-import { agoText, compact, countText, formatChange, kgText, minutesText, shortDay } from '../lib/stats'
+import { agoText, compact, countText, formatChange, kcalText, kgText, minutesText, shortDay } from '../lib/stats'
 import { useAuth } from '../state/auth'
 import Animal, { PhaseIcon } from './Animal'
 import { BarChart } from './charts'
@@ -108,10 +108,10 @@ export function MonthCard({ month }) {
   const versus = (now, before, unit) => (before ? formatChange(now - before, unit, 0) : null)
   const tiles = [
     ['Sessions', month.sessions, versus(month.sessions, month.sessions_previous)],
-    ['Volume', kgText(month.volume_kg, 0), versus(month.volume_kg, month.volume_kg_previous, 'kg')],
     ['Working sets', month.sets],
+    month.calories && ['Calories', `~${kcalText(month.calories)}`, versus(month.calories, month.calories_previous, 'kcal')],
     ['Time trained', minutesText(month.minutes)],
-  ]
+  ].filter(Boolean)
   return (
     <Card title={`${new Date().toLocaleDateString('en-GB', { month: 'long' })} so far`}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
@@ -123,31 +123,34 @@ export function MonthCard({ month }) {
           </div>
         ))}
       </dl>
-      {(month.sessions_previous > 0 || month.volume_kg_previous > 0) && <p className="mt-3 text-sm text-soft">Changes are against the same days of last month.</p>}
+      {month.sessions_previous > 0 && <p className="mt-3 text-sm text-soft">Changes are against the same days of last month.</p>}
     </Card>
   )
 }
 
 const WEEK_MEASURES = {
-  volume_kg: { name: 'Weekly volume', format: (v) => kgText(v, 0) },
-  sets: { name: 'Weekly sets', format: (v) => countText(v, 'set') },
-  sessions: { name: 'Weekly sessions', format: (v) => countText(v, 'session') },
+  calories: { label: 'Calories', name: 'Weekly calories', format: (v) => `~${kcalText(v)}` },
+  sets: { label: 'Sets', name: 'Weekly sets', format: (v) => countText(v, 'set') },
+  sessions: { label: 'Sessions', name: 'Weekly sessions', format: (v) => countText(v, 'session') },
+  hours: { label: 'Time', name: 'Weekly time trained', format: (h) => minutesText(h * 60), axis: (h) => `${h} h` },
 }
 
 export function WeeksCard({ weeks }) {
-  const [measure, setMeasure] = useState(weeks.some((w) => w.volume_kg) ? 'volume_kg' : 'sets')
-  const { name, format } = WEEK_MEASURES[measure]
+  const measures = Object.keys(WEEK_MEASURES).filter((id) => id !== 'calories' || weeks.some((w) => w.calories))
+  const [picked, setMeasure] = useState(null)
+  const measure = picked ?? measures[0]
+  const { name, format, axis = compact } = WEEK_MEASURES[measure]
   const points = weeks.map((w, i) => ({
     key: w.start,
-    value: w[measure],
+    value: measure === 'hours' ? w.minutes / 60 : (w[measure] ?? 0),
     label: i === weeks.length - 1 ? 'this week so far' : `week of ${shortDay(w.start)}`,
     tick: i === weeks.length - 1 ? 'Now' : shortDay(w.start),
   }))
   return (
     <Card title="Last 8 weeks">
-      <Choice label="Measure" value={measure} onChange={setMeasure} options={[['volume_kg', 'Volume'], ['sets', 'Sets'], ['sessions', 'Sessions']]} />
-      <div className="mt-3"><BarChart name={name} points={points} format={format} axis={compact} /></div>
-      {measure === 'volume_kg' && <p className="mt-2 text-sm text-soft">Volume is weight × reps, added up over all working sets.</p>}
+      <Choice label="Measure" value={measure} onChange={setMeasure} options={measures.map((id) => [id, WEEK_MEASURES[id].label])} />
+      <div className="mt-3"><BarChart name={name} points={points} format={format} axis={axis} /></div>
+      {measure === 'calories' && <p className="mt-2 text-sm text-soft">A rough estimate from your body weight, time in the gym and cardio.</p>}
     </Card>
   )
 }

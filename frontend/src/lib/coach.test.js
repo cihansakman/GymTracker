@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareSets, nextTarget, pickFocus, progressText, sessionVolume, setMarks, topText } from './coach'
+import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressText, setMarks, topText } from './coach'
 
 const set = (v) => ({ weight_kg: null, reps: null, duration_s: null, distance_m: null, is_warmup: false, ...v })
 const lift = (weight_kg, reps, more) => set({ weight_kg, reps, ...more })
@@ -87,7 +87,11 @@ it('sums up an exercise and a session', () => {
   expect(bestSet('weight_reps', sets)).toBe(sets[1])
   expect(progressText({ sets, target_sets: 4 })).toBe('2 of 4 sets')
   expect(progressText({ sets, target_sets: null })).toBe('2 sets')
-  expect(sessionVolume({ exercises: [{ exercise: { tracking_type: 'weight_reps' }, sets }, { exercise: { tracking_type: 'bodyweight_reps' }, sets: [lift(10, 5)] }] })).toBe(792.5)
+})
+
+it('puts the latest added exercise on top and keeps the plan of a routine', () => {
+  const list = [{ id: 1, target_sets: 4 }, { id: 2, target_sets: 3 }, { id: 3, target_sets: null }, { id: 4, target_sets: null }]
+  expect(latestFirst(list).map((e) => e.id)).toEqual([4, 3, 1, 2])
 })
 
 it('opens the exercise being worked on', () => {

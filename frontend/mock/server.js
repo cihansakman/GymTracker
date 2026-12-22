@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { buildHistory } from './history.js'
-import { beforeSession, exerciseHistory, loggedExercises, overview } from './stats.js'
+import { beforeSession, caloriesOf, exerciseHistory, loggedExercises, overview } from './stats.js'
 
 const seed = JSON.parse(readFileSync(new URL('../../backend/app/seed/exercises.json', import.meta.url)))
 const TWO_HOURS = 2 * 3600 * 1000
@@ -71,7 +71,7 @@ const showExerciseTo = (user) => ({ owner, instructions, source_id, ...e }) => (
 const showSession = ({ owner, ...s }) => {
   const show = showExerciseTo(users.find((u) => u.id === owner))
   const history = beforeSession(sessions.filter((x) => x.owner === owner), s)
-  return { ...s, exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id) })) }
+  return { ...s, calories: caloriesOf(s, measurements.filter((m) => m.owner === owner)), exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id) })) }
 }
 const showItem = (s, item) => showSession(s).exercises.find((x) => x.id === item.id)
 const showRoutine = ({ owner, ...r }) => ({ ...r, exercises: r.exercises.map((x) => ({ ...x, exercise: showExerciseTo(users.find((u) => u.id === owner))(x.exercise) })) })

@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { sessionVolume, setMarks, workingCount } from '../lib/coach'
+import { setMarks, workingCount } from '../lib/coach'
 import { formatLength } from '../lib/dates'
 import { draftFrom } from '../lib/routines'
 import { describeSet } from '../lib/sets'
-import { countText, kgText } from '../lib/stats'
+import { countText } from '../lib/stats'
 import { Cheer } from './Cheer'
 import { MedalIcon } from './icons'
 import { CategoryTags } from './Plates'
@@ -14,8 +14,7 @@ const cheer = (sets) => (sets === 0 ? 'You showed up. That counts.' : sets < 10 
 export default function EndSummary({ session, cut, onClose }) {
   const navigate = useNavigate()
   const sets = workingCount(session)
-  const volume = sessionVolume(session)
-  const stats = [[formatLength(session), 'Time'], [sets, 'Working sets'], [volume ? kgText(volume, 0) : countText(session.exercises.length, 'exercise'), volume ? 'Volume' : 'Logged']]
+  const stats = [[sets, 'Working sets'], session.calories ? [`~${session.calories}`, 'Calories'] : [session.exercises.length, 'Exercises'], [formatLength(session), 'Time']]
 
   // The last record of an exercise is its highest one.
   const records = []

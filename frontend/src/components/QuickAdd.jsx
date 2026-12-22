@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { m } from 'framer-motion'
 import { api } from '../lib/api'
 import { localDate } from '../lib/dates'
 import { useAction, useLoad } from '../lib/hooks'
 import { agoText, bestText } from '../lib/stats'
+import { useGym } from '../state/gym'
 import { chip } from './ExerciseBrowser'
 import { exerciseMeta } from './ExerciseInfo'
 import { PlusIcon, SearchIcon, StarIcon } from './icons'
-import { ErrorNote, SkeletonCards, Spinner } from './ui'
+import { Choice, ErrorNote, Spinner } from './ui'
 
 const without = (list, ...others) => list.filter((e) => !others.some((o) => o.some((x) => x.id === e.id)))
 const names = (categories) => categories.map((c) => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1')
@@ -69,45 +71,94 @@ export default function QuickAdd({ session, onAdd }) {
   )
 }
 
-/** A session without exercises: search on top, then what this user is most likely to do first. */
+/** A session without exercises: one big first step, then the user's own exercises in tabs. */
 export function StartingPoint({ session, onAdd, onSearch }) {
+  const { categories } = useGym()
   const { data } = useSuggestions(session, true)
+  const [picked, setPicked] = useState(null)
   const add = useAdd(onAdd)
   const what = names(session.categories)
   const today = localDate()
 
+  let first = null
   let groups = []
   if (data) {
-    const favorites = data.favorites.slice(0, 4)
-    const recent = without(data.recent, favorites).slice(0, 4)
-    const common = without(data.common, favorites, recent).slice(0, favorites.length + recent.length ? 4 : 7)
-    groups = [['Favourites', favorites], ['Recent', recent], [`Common for ${what.toLowerCase()}`, common]].filter(([, list]) => list.length)
+    const { favorites, recent, common, logged } = data
+    // The user's own first, then a basic barbell lift rather than whatever comes first by name.
+    first = common.find((e) => e.is_favorite) ?? common.find((e) => logged.has(e.id)) ?? common.find((e) => /barbell/i.test(e.equipment)) ?? common[0] ?? favorites[0] ?? recent[0]
+    const list = (items) => without(items, first ? [first] : []).slice(0, 6)
+    groups = [['today', 'Suggested', list(common)], ['favorites', 'Favourites', list(favorites)], ['recent', 'Recent', list(recent)]].filter(([, , items]) => items.length)
   }
+  const open = groups.find(([id]) => id === picked) ?? groups[0]
 
   return (
-    <div className="space-y-5 pt-1">
-      <h2 className="text-[1.75rem] leading-[1.1]">{session.categories.length === 1 ? `${what} day` : what}. What comes first?</h2>
-      <button type="button" onClick={onSearch} className="flex h-14 w-full items-center gap-3 rounded-2xl bg-card px-4 text-left text-[1.0625rem] text-soft shadow-[0_1px_2px_rgb(45_34_48/0.1),0_6px_18px_rgb(45_34_48/0.08)] active:bg-oat-deep">
-        <SearchIcon className="size-5 text-ink" />Search all exercises
-      </button>
+    <div className="space-y-4">
+      <section className="overflow-hidden rounded-3xl bg-ink px-4 pt-6 pb-4 text-white shadow-[0_10px_28px_rgb(45_34_48/0.28)]">
+        <Barbell categories={session.categories} />
+        <h2 className="mt-5 text-center text-[1.75rem] leading-[1.1]">{session.categories.length === 1 ? `${what} day` : what}</h2>
+        <p className="mt-1 text-center text-white/75">{session.ended_at ? 'What did you do first?' : 'The bar is loaded. Begin with:'}</p>
+        {!data && <div role="status" aria-label="Loading suggestions" className="mt-4 h-19 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}
+        {first && (
+          <button type="button" disabled={add.busy} aria-label={`Add ${first.name}`} onClick={() => add.run(first)} className="key mt-4 flex min-h-19 w-full items-center gap-3 rounded-2xl bg-butter py-3 pr-3 pl-4 text-left text-ink [--edge:#b98b1f]">
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 font-display text-xl leading-tight font-bold">{first.name}</span>
+              <span className="block truncate text-[0.95rem]">{logged(data, first) ? `Your best: ${bestText(logged(data, first).best)}` : exerciseMeta(first)}</span>
+            </span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white">{add.adding === first.id ? <Spinner className="size-5" /> : <PlusIcon />}</span>
+          </button>
+        )}
+        <button type="button" onClick={onSearch} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white/12 font-semibold active:bg-white/20">
+          <SearchIcon className="size-5" />Pick another exercise
+        </button>
+      </section>
       <ErrorNote>{add.error}</ErrorNote>
-      {!data && <SkeletonCards label="Loading suggestions" heights={['h-64']} />}
-      {groups.map(([title, list]) => (
-        <section key={title}>
-          <h3 className="mb-2 text-[1.05rem]">{title}</h3>
+      {open && (
+        <section aria-label="Suggestions" className="space-y-3">
+          {groups.length > 1 ? <Choice label="Suggestions" value={open[0]} onChange={setPicked} options={groups} /> : <h3 className="text-[1.05rem]">{open[1]}</h3>}
           <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-card shadow-[0_1px_2px_rgb(45_34_48/0.1)]">
-            {list.map((e) => <Suggestion key={e.id} exercise={e} log={data.logged.get(e.id)} today={today} add={add} />)}
+            {open[2].map((e) => <Suggestion key={e.id} exercise={e} color={categories?.find((c) => c.id === e.category_id)?.color_hex} log={logged(data, e)} today={today} add={add} />)}
           </ul>
         </section>
-      ))}
+      )}
     </div>
   )
 }
 
-function Suggestion({ exercise, log, today, add }) {
+const logged = (data, exercise) => data.logged.get(exercise.id)
+
+/** A bar loaded with one pair of plates per category, the plates sliding on from both ends. */
+function Barbell({ categories }) {
+  const plates = categories.slice(0, 4)
+  const side = (from) => (
+    <span className={`flex items-center gap-1 ${from < 0 ? 'flex-row-reverse' : ''}`}>
+      {plates.map((c, i) => (
+        <m.span
+          key={c.id}
+          initial={{ x: from * 50, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ delay: 0.06 * i, duration: 0.24, ease: 'easeOut' }}
+          className="w-4 rounded-md shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.35)]"
+          style={{ height: 72 - i * 11, background: c.color_hex }}
+        />
+      ))}
+      <span className="h-5 w-1.5 rounded-sm bg-[#d8d2c5]" />
+    </span>
+  )
+  return (
+    <div aria-hidden className="relative mx-auto flex h-18 max-w-72 items-center justify-between px-5">
+      <span className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[#8d8578]" />
+      <span className="absolute inset-x-[35%] top-1/2 h-2 -translate-y-1/2 bg-[repeating-linear-gradient(60deg,#b9b2a6_0_2px,#8d8578_2px_5px)]" />
+      {side(-1)}
+      {side(1)}
+    </div>
+  )
+}
+
+function Suggestion({ exercise, color, log, today, add }) {
   return (
     <li>
       <button type="button" disabled={add.busy} aria-label={`Add ${exercise.name}`} onClick={() => add.run(exercise)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-oat-deep">
+        <span aria-hidden className="h-9 w-2 shrink-0 rounded-[3px]" style={{ background: color }} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 leading-snug font-semibold">{exercise.name}</span>
           <span className="block truncate text-sm text-soft">{exerciseMeta(exercise)}</span>

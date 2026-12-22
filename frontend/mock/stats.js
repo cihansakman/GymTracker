@@ -12,7 +12,16 @@ const e1rm = (s) => (s.weight_kg > 0 && s.reps <= 12 ? (s.reps === 1 ? s.weight_
 const working = (item) => item.sets.filter((s) => !s.is_warmup)
 const isWeights = (item) => item.exercise.tracking_type === 'weight_reps'
 const setsOf = (s) => sum(s.exercises, (e) => working(e).length)
-const volumeOf = (s) => sum(s.exercises.filter(isWeights), (e) => sum(working(e), (x) => x.weight_kg * x.reps))
+const minutesOf = (s) => (s.ended_at ? (Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000 : 0)
+
+/** Estimated calories of an ended session, or null without a body weight. */
+export function caloriesOf(s, measurements) {
+  const weights = measurements.filter((m) => m.weight_kg != null).sort((a, b) => a.date.localeCompare(b.date))
+  const weight = weights.findLast((m) => m.date <= s.date) ?? weights[0]
+  if (!weight || !s.ended_at || !setsOf(s)) return null
+  const cardio = Math.min(minutesOf(s), sum(s.exercises.filter((e) => e.exercise.tracking_type === 'distance_duration'), (e) => sum(working(e), (x) => x.duration_s / 60)))
+  return Math.round((weight.weight_kg * (7 * cardio + 3.5 * (minutesOf(s) - cardio))) / 600) * 10 || null
+}
 
 function score(type, s) {
   if (type === 'weight_reps') return e1rm(s) ?? s.reps / 1000
@@ -24,7 +33,7 @@ function score(type, s) {
 function logs(sessions) {
   const map = new Map()
   for (const s of [...sessions].sort((a, b) => a.started_at.localeCompare(b.started_at))) {
-    for (const item of s.exercises) {
+    for (const item of [...s.exercises].reverse()) {
       const sets = working(item)
       if (!sets.length) continue
       const log = map.get(item.exercise.id) ?? { exercise: item.exercise, days: [] }
@@ -73,7 +82,7 @@ export function exerciseHistory(sessions, exerciseId, show) {
       const tops = list.map(e1rm).filter(Boolean)
       return {
         date, session_id, top_weight_kg: max(list, 'weight_kg'), e1rm_kg: weights && tops.length ? round(Math.max(...tops)) : null,
-        volume_kg: weights ? sum(list, (s) => s.weight_kg * s.reps) : null, reps: total(list, 'reps'),
+        reps: total(list, 'reps'),
         duration_s: total(list, 'duration_s'), distance_m: total(list, 'distance_m'), sets: list.length,
       }
     }),
@@ -81,6 +90,7 @@ export function exerciseHistory(sessions, exerciseId, show) {
 }
 
 export function overview({ sessions, measurements, categories, user, today }) {
+  const burned = (list) => sum(list, (s) => caloriesOf(s, measurements)) || null
   const inRange = (from, to) => sessions.filter((s) => s.date >= from && s.date <= to)
   const daysIn = (from) => [...new Set(inRange(from, add(from, 6)).map((s) => s.date))].sort()
   const thisWeek = monday(today)
@@ -126,12 +136,12 @@ export function overview({ sessions, measurements, categories, user, today }) {
     week: { days_trained: daysIn(thisWeek).length, goal: user.weekly_goal, dates: daysIn(thisWeek) },
     streak_weeks: streak,
     month: {
-      sessions: month.length, sessions_previous: previous.length, volume_kg: sum(month, volumeOf), volume_kg_previous: sum(previous, volumeOf),
-      sets: sum(month, setsOf), minutes: Math.round(sum(month.filter((s) => s.ended_at), (s) => (Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000)),
+      sessions: month.length, sessions_previous: previous.length, calories: burned(month), calories_previous: burned(previous),
+      sets: sum(month, setsOf), minutes: Math.round(sum(month, minutesOf)),
     },
     weeks: Array.from({ length: 8 }, (_, i) => add(thisWeek, (i - 7) * 7)).map((start) => {
       const list = inRange(start, add(start, 6))
-      return { start, sessions: list.length, volume_kg: sum(list, volumeOf), sets: sum(list, setsOf) }
+      return { start, sessions: list.length, calories: burned(list), sets: sum(list, setsOf), minutes: Math.round(sum(list, minutesOf)) }
     }),
     categories: [...perCategory].map(([cid, sets]) => ({ category: categories.find((c) => c.id === cid), sets })).filter((c) => c.category && c.sets).sort((a, b) => b.sets - a.sets),
     records: records.slice(0, 5),

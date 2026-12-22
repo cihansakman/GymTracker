@@ -4,6 +4,7 @@ import { formatDistance } from './sets'
 const number = (n, decimals = 0) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: decimals })
 
 export const kgText = (n, decimals = 1) => `${number(n, decimals)} kg`
+export const kcalText = (n) => `${number(n)} kcal`
 export const countText = (n, word) => `${number(n)} ${word}${n === 1 ? '' : 's'}`
 
 /** 12400 -> "12.4k", for axes only */
@@ -37,13 +38,12 @@ export function agoText(date, today) {
 const METRICS = {
   e1rm: { label: 'Est. max', key: 'e1rm_kg', format: (v) => kgText(v), axis: compact },
   top: { label: 'Top weight', key: 'top_weight_kg', format: (v) => kgText(v, 2), axis: compact },
-  volume: { label: 'Volume', key: 'volume_kg', format: (v) => kgText(v, 0), axis: compact },
   reps: { label: 'Reps', key: 'reps', format: (v) => countText(v, 'rep'), axis: compact },
   time: { label: 'Time', key: 'duration_s', format: formatClock, axis: formatClock },
   distance: { label: 'Distance', key: 'distance_m', format: formatDistance, axis: (m) => `${number(m / 1000, 1)} km` },
 }
 const BY_TYPE = {
-  weight_reps: ['e1rm', 'top', 'volume'],
+  weight_reps: ['e1rm', 'top'],
   bodyweight_reps: ['reps', 'top'],
   duration: ['time', 'top'],
   distance_duration: ['distance', 'time'],

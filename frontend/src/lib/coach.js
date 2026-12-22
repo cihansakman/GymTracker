@@ -77,8 +77,8 @@ export function bestSet(type, sets) {
   return workingSets(sets).reduce((top, s) => (!top || (type === 'weight_reps' ? outranks(type, s, top) : compareSets(type, s, top) > 0) ? s : top), null)
 }
 
-export const sessionVolume = (session) =>
-  session.exercises.reduce((sum, e) => sum + (e.exercise.tracking_type === 'weight_reps' ? workingSets(e.sets).reduce((n, s) => n + s.weight_kg * s.reps, 0) : 0), 0)
+/** Exercises added by hand come first, the latest on top. Those of a routine follow in their planned order. */
+export const latestFirst = (exercises) => [...exercises.filter((e) => !e.target_sets).reverse(), ...exercises.filter((e) => e.target_sets)]
 
 export const workingCount = (session) => session.exercises.reduce((n, e) => n + workingSets(e.sets).length, 0)
 

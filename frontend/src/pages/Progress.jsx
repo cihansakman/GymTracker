@@ -136,7 +136,6 @@ function Detail({ id, back }) {
           <div className="mt-3"><LineChart key={metric.id} name={`${exercise.name}, ${metric.label.toLowerCase()} per session`} points={series} format={metric.format} axis={metric.axis} /></div>
           {series.length === 1 && <p className="mt-2 text-[0.95rem] text-soft">One session so far. The next one draws the line.</p>}
           {metric.id === 'e1rm' && <p className="mt-2 text-sm text-soft">Estimated one-rep max: the most you could probably lift once, worked out from your best set of up to 12 reps. It lets you compare a heavy set of 5 with a lighter set of 10.</p>}
-          {metric.id === 'volume' && <p className="mt-2 text-sm text-soft">Volume is weight × reps, added up over the working sets of a session.</p>}
           {metric.id === 'reps' && <p className="mt-2 text-sm text-soft">All working reps of a session.</p>}
         </Card>
       )}

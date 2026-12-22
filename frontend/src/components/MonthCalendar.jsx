@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { moodLabel } from '../lib/animals'
 import { api, query } from '../lib/api'
 import { formatDay, formatLength, formatMonth, formatTime, localDate, monthRange } from '../lib/dates'
-import { bestSet, sessionVolume, workingCount } from '../lib/coach'
+import { bestSet, workingCount } from '../lib/coach'
 import { useLoad, useOnVisible } from '../lib/hooks'
 import { describeSet } from '../lib/sets'
-import { countText, kgText } from '../lib/stats'
+import { countText, kcalText } from '../lib/stats'
 import Animal from './Animal'
 import Calendar from './Calendar'
 import { BackIcon, NextIcon } from './icons'
@@ -83,15 +83,14 @@ const linkKey = 'key flex min-h-12 items-center justify-center rounded-2xl px-4 
 /** One session of a day. Its exercises are fetched only now that the day is open. */
 function DaySession({ summary: s }) {
   const { data, error, reload } = useLoad(() => api.get(`/sessions/${s.id}`), [s.id])
-  const volume = data && sessionVolume(data)
   return (
     <li className="rounded-2xl border border-line bg-card p-3">
       <div className="flex items-center gap-3">
         <Animal mood={s.mood} className="size-14" />
         <div className="min-w-0 flex-1">
           <CategoryTags categories={s.categories} className="font-semibold" />
-          <p className="mt-0.5 text-[0.95rem] text-soft">{[formatTime(s.started_at), s.ended_at ? formatLength(s) : 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}</p>
-          <p className="text-[0.95rem] text-soft">{data ? [countText(workingCount(data), 'working set'), volume > 0 && `${kgText(volume, 0)} volume`].filter(Boolean).join(', ') : countText(s.set_count, 'set')}</p>
+          <p className="mt-0.5 text-[0.95rem] text-soft">{[formatTime(s.started_at), !s.ended_at && 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}</p>
+          <p className="text-[0.95rem] text-soft">{[data ? countText(workingCount(data), 'working set') : countText(s.set_count, 'set'), data?.calories && `about ${kcalText(data.calories)}`, s.ended_at && formatLength(s)].filter(Boolean).join(', ')}</p>
         </div>
       </div>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
