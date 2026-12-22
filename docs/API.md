@@ -4,7 +4,7 @@ Base path `/api`. JSON only. Auth: `Authorization: Bearer <token>`. Errors: `{"d
 
 ## Shapes
 ```
-User            {id, email, name, is_admin, height_cm|null, phase|null, phase_started_on|null, target_weight_kg|null, weekly_goal}
+User            {id, email, name, is_admin, height_cm|null, phase|null, phase_started_on|null, target_weight_kg|null, weekly_goal, theme}
 Invite          {id, code, email, created_at, used_at|null}
 Category        {id, slug, name, color_hex}
 Exercise        {id, name, category_id|null, tracking_type, equipment|null, primary_muscles[], secondary_muscles[], is_common, is_favorite}
@@ -86,10 +86,10 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 
 | Route | Body / query | Returns |
 | --- | --- | --- |
-| PATCH /auth/me | any of `{name, height_cm, phase, phase_started_on, target_weight_kg, weekly_goal}` | User |
+| PATCH /auth/me | any of `{name, height_cm, phase, phase_started_on, target_weight_kg, weekly_goal, theme}` | User |
 | PUT /auth/password | `{current_password, new_password}` | `{access_token, token_type, user}`; 400 if the current one is wrong |
 
-- `height_cm` 100..250, `target_weight_kg` 30..300, `weekly_goal` 1..7. All except `name` and `weekly_goal` can be cleared with null.
+- `height_cm` 100..250, `target_weight_kg` 30..300, `weekly_goal` 1..7. `theme` is one of crimson, terracotta, rose, plum, ocean, cocoa. All except `name`, `weekly_goal` and `theme` can be cleared with null.
 - Changing `phase` without `phase_started_on` sets the start to the server's UTC date. Clearing `phase` clears the start.
 - Tokens carry the user's `token_version` (missing counts as 0). Changing or resetting a password raises it, which signs out every other device.
 

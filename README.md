@@ -15,7 +15,7 @@ A cozy, mobile-first web app for logging gym workouts: exercises, sets, weight a
 - **Dashboard:** weekly goal and streak, monthly totals, estimated calories, muscle balance, recent records, and helpful reminders.
 - **Progress:** charts and best sets for every exercise you log.
 - **Body:** measurements with history, and a weight chart with your target.
-- **Profile:** current phase (bulk, cut or maintain), weekly goal and favourite exercises, which come first in every list.
+- **Profile:** current phase (bulk, cut or maintain), weekly goal and favourite exercises, which come first in every list. Six colour themes, saved per account.
 - **Invite-only accounts:** the admin creates single-use invitation codes and can reset passwords or remove accounts.
 
 Planned next: see [TODO.md](TODO.md).

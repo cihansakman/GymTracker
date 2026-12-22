@@ -10,6 +10,7 @@ import { useAction } from '../lib/hooks'
 import { checkPassword } from '../lib/password'
 import { PHASES } from '../lib/phases'
 import { countText } from '../lib/stats'
+import { THEMES, applyTheme } from '../lib/themes'
 import { useAuth } from '../state/auth'
 
 export default function Profile() {
@@ -30,6 +31,7 @@ export default function Profile() {
             <Row to="/routines" icon={<ListIcon />} title="Routines" text="Your usual workouts, ready to start" />
             <Row to="/favourites" icon={<StarIcon filled />} title="Favourite exercises" text={favorites === null ? 'First in the list when you train' : favorites ? `${countText(favorites, 'exercise')}, first in the list when you train` : 'Pick the ones you do often'} />
           </Card>
+          <Appearance />
           {user.is_admin && (
             <Card title="Admin" className="!pb-1">
               <div className="divide-y divide-line">
@@ -126,6 +128,41 @@ function TrainingForm() {
         <Button type="submit" className="w-full" busy={save.busy} disabled={!dirty}>{save.error ? 'Try again' : saved && !dirty ? 'Saved' : 'Save changes'}</Button>
         <span role="status" className="sr-only">{saved ? 'Saved' : ''}</span>
       </form>
+    </Card>
+  )
+}
+
+/** Every tap shows and saves the theme at once; if saving fails the old one comes back. */
+function Appearance() {
+  const { user, updateUser } = useAuth()
+  const [pending, setPending] = useState(null)
+  const save = useAction(async (theme) => {
+    setPending(theme)
+    applyTheme(theme)
+    try {
+      updateUser(await api.patch('/auth/me', { theme }))
+    } catch (e) {
+      applyTheme(user.theme)
+      throw e
+    } finally {
+      setPending(null)
+    }
+  })
+  const current = pending ?? user.theme
+  return (
+    <Card title="Appearance">
+      <div role="group" aria-label="Colour theme" className="grid grid-cols-3 gap-2">
+        {Object.entries(THEMES).map(([id, { label, colors }]) => (
+          <button key={id} type="button" aria-pressed={current === id} onClick={() => id !== current && save.run(id)} className={`rounded-2xl border-2 p-1.5 text-center text-[0.95rem] font-semibold ${current === id ? 'border-main' : 'border-line'}`}>
+            <span aria-hidden className="mb-1.5 flex h-12 items-center justify-center gap-1.5 rounded-xl" style={{ background: colors['oat-deep'] }}>
+              <span className="grid size-7 place-items-center rounded-lg text-white" style={{ background: colors.main }}>{current === id && <CheckIcon className="size-5" />}</span>
+              <span className="size-7 rounded-lg" style={{ background: colors.day }} />
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 empty:hidden"><ErrorNote>{save.error && `Not saved. ${save.error}`}</ErrorNote></div>
     </Card>
   )
 }

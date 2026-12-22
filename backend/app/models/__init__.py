@@ -25,6 +25,15 @@ class Phase(StrEnum):
     maintain = "maintain"
 
 
+class Theme(StrEnum):
+    crimson = "crimson"
+    terracotta = "terracotta"
+    rose = "rose"
+    plum = "plum"
+    ocean = "ocean"
+    cocoa = "cocoa"
+
+
 class Mood(StrEnum):
     beast = "beast"  # raven
     strong = "strong"  # gorilla
@@ -56,6 +65,9 @@ class User(SQLModel, table=True):
     phase_started_on: Date | None = None
     target_weight_kg: Decimal | None = Field(default=None, sa_column=Column(Numeric(5, 2)))
     weekly_goal: int = Field(default=3, sa_column_kwargs={"server_default": "3"})  # training days
+    theme: str = Field(
+        default="crimson", max_length=20, sa_column_kwargs={"server_default": "crimson"}
+    )
     created_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
 
 

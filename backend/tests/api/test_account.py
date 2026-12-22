@@ -43,7 +43,9 @@ async def test_profile(client, alice):
         "phase_started_on": None,
         "target_weight_kg": 82.25,
         "weekly_goal": 4,
+        "theme": "crimson",
     }
+    assert (await patch({"theme": "ocean"}))["theme"] == "ocean"
     assert (await patch({"phase": "bulk"}))["phase_started_on"] == today
     assert (await patch({"phase_started_on": "2026-01-05"}))["phase"] == "bulk"
     # The same phase again keeps its start; another one starts today, or as given.
@@ -52,7 +54,7 @@ async def test_profile(client, alice):
     given = await patch({"phase": "maintain", "phase_started_on": "2026-02-01"})
     assert given["phase_started_on"] == "2026-02-01"
     cleared = await patch({"phase": None, "height_cm": None, "target_weight_kg": None})
-    assert cleared["phase_started_on"] is None
+    assert cleared["phase_started_on"] is None and cleared["theme"] == "ocean"
     assert cleared["height_cm"] is None and cleared["target_weight_kg"] is None
     assert (await client.get("/auth/me", headers=alice.headers)).json() == cleared
 
@@ -65,6 +67,8 @@ async def test_profile(client, alice):
         {"weekly_goal": None},
         {"weekly_goal": 0},
         {"weekly_goal": 8},
+        {"theme": None},
+        {"theme": "neon"},
         {"height_cm": 99},
         {"height_cm": 251},
         {"target_weight_kg": 29},

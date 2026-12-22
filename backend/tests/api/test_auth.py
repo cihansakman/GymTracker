@@ -50,6 +50,7 @@ async def test_signup_then_login(client, invite, admin):
         "phase_started_on": None,
         "target_weight_kg": None,
         "weekly_goal": 3,
+        "theme": "crimson",
     }
     headers = {"Authorization": f"Bearer {data['access_token']}"}
     assert (await client.get("/auth/me", headers=headers)).json() == data["user"]

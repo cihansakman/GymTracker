@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { api, getToken, setToken, setUnauthorizedHandler } from '../lib/api'
+import { applyTheme } from '../lib/themes'
 
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
@@ -37,6 +38,11 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => signOut('You were signed out. Please sign in again.'))
     check()
   }, [check, signOut])
+
+  // After signing out the last colours stay, so the login page does not flash.
+  useLayoutEffect(() => {
+    if (user) applyTheme(user.theme)
+  }, [user])
 
   return <AuthContext value={{ user, status, notice, check, signIn, signOut, updateUser: setUser }}>{children}</AuthContext>
 }

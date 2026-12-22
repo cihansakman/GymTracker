@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.core.security import PASSWORD_MAX_BYTES
-from app.models import Phase
+from app.models import Phase, Theme
 from app.schemas.types import Email, Height, Input, NoNul, Output, TargetWeight
 
 
@@ -53,10 +53,11 @@ class UserOut(Output):
     phase_started_on: Date | None
     target_weight_kg: float | None
     weekly_goal: int
+    theme: Theme
 
 
 class ProfilePatch(BaseModel):
-    """Only the fields that were sent are changed; name and weekly_goal cannot be null."""
+    """Only the fields that were sent are changed; name, weekly_goal and theme cannot be null."""
 
     name: Name = ""
     height_cm: Height | None = None
@@ -64,6 +65,7 @@ class ProfilePatch(BaseModel):
     phase_started_on: Date | None = None
     target_weight_kg: TargetWeight | None = None
     weekly_goal: Annotated[int, Field(ge=1, le=7)] = 3
+    theme: Theme = Theme.crimson
 
 
 class PasswordChange(BaseModel):

@@ -24,7 +24,7 @@ const INCLUDES = { 'upper-body': ['chest', 'back', 'shoulders', 'arms'], 'lower-
 
 const exercises = seed.map(({ category, source_id, ...e }, i) => ({ ...e, id: i + 1, category_id: bySlug[category]?.id ?? null, owner: null }))
 const DAY = 86400000
-const newUser = (u) => ({ is_admin: false, height_cm: null, phase: null, phase_started_on: null, target_weight_kg: null, weekly_goal: 3, version: 0, favorites: new Set(), created_at: new Date().toISOString(), ...u })
+const newUser = (u) => ({ is_admin: false, height_cm: null, phase: null, phase_started_on: null, target_weight_kg: null, weekly_goal: 3, theme: 'crimson', version: 0, favorites: new Set(), created_at: new Date().toISOString(), ...u })
 const users = [
   newUser({ id: 1, email: 'admin@example.com', name: 'Alex', is_admin: true, password: 'password', height_cm: 181, phase: 'bulk', target_weight_kg: 85, weekly_goal: 4, created_at: new Date(Date.now() - 125 * DAY).toISOString() }),
   newUser({ id: 2, email: 'friend@example.com', name: 'Robin', password: 'password', created_at: new Date(Date.now() - 9 * DAY).toISOString() }),
@@ -149,7 +149,7 @@ const routes = [
     need(!('name' in body) || body.name?.trim(), 422, 'Name is required')
     if (body.phase && body.phase !== user.phase && !body.phase_started_on) body.phase_started_on = today
     if (body.phase === null) body.phase_started_on = null
-    for (const k of ['name', 'height_cm', 'phase', 'phase_started_on', 'target_weight_kg', 'weekly_goal']) if (k in body) user[k] = body[k]
+    for (const k of ['name', 'height_cm', 'phase', 'phase_started_on', 'target_weight_kg', 'weekly_goal', 'theme']) if (k in body) user[k] = body[k]
     return showUser(user)
   }],
   ['PUT', '/auth/password', ({ user, body }) => {

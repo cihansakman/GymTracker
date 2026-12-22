@@ -10,7 +10,7 @@
   --color-line: #dedad2;
   --color-ink: #2d2230;
   --color-soft: #665a69;
-  /* The one main colour: primary actions, selected states and chart highlights. Change these three to change it. */
+  /* The one main colour: primary actions, selected states and chart highlights. The other themes are in lib/themes.js. */
   --color-main: #a11d33;
   --color-main-deep: #741020;
   --color-main-pale: #fbecee;
