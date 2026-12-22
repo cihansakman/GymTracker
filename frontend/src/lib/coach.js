@@ -1,5 +1,5 @@
 import { formatClock } from './dates'
-import { formatDistance, formatKg } from './sets'
+import { WEIGHT_STEP, formatDistance, formatKg } from './sets'
 import { countText } from './stats'
 
 // Comparing sets: what to try next, whether a set beat last time, and whether it is a record.
@@ -22,7 +22,7 @@ export function nextTarget(type, last, { cut = false } = {}) {
   if (cut) return values(last)
   if (type === 'weight_reps') {
     return last.reps >= 10
-      ? values(last, { weight_kg: round(last.weight_kg + 2.5), reps: Math.max(8, last.reps - 4) })
+      ? values(last, { weight_kg: round(last.weight_kg + WEIGHT_STEP), reps: Math.max(8, last.reps - 4) })
       : values(last, { reps: last.reps + 1 })
   }
   if (type === 'bodyweight_reps') return values(last, { reps: last.reps + 1 })

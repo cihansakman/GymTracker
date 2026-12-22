@@ -9,6 +9,9 @@ export const TRACKING_TYPES = [
 
 export const isPerHand = (exercise) => /dumbbell/i.test(exercise.equipment || '')
 
+/** The usual jump between weights in the gym, in kg: 10, 12, 14... */
+export const WEIGHT_STEP = 2
+
 /** "62,5" -> 62.5, "" -> null, anything that is not a plain number -> NaN */
 export function parseNumber(text, maxDecimals = 2) {
   const t = String(text ?? '').trim().replace(',', '.')

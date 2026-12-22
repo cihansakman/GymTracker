@@ -1,4 +1,4 @@
-import { buildSetPayload, formSeconds, stepValue } from '../lib/sets'
+import { WEIGHT_STEP, buildSetPayload, formSeconds, stepValue } from '../lib/sets'
 import { MinusIcon, PlusIcon } from './icons'
 import { Button, Choice, ErrorNote } from './ui'
 
@@ -91,7 +91,7 @@ export default function SetForm({ type, perHand, form, onChange, onSubmit, busy,
       note={perHand && 'per hand'}
       value={form.weight}
       onChange={(v) => patch({ weight: v })}
-      step={2.5}
+      step={WEIGHT_STEP}
       unit=" kg"
       decimal
       invalid={invalid('weight')}

@@ -8,8 +8,8 @@ describe('nextTarget', () => {
   it('weights: one more rep, then more weight with fewer reps from 10 on', () => {
     expect(nextTarget('weight_reps', lift(60, 8))).toEqual(lift(60, 9))
     expect(nextTarget('weight_reps', lift(60, 9))).toEqual(lift(60, 10))
-    expect(nextTarget('weight_reps', lift(60, 10))).toEqual(lift(62.5, 8))
-    expect(nextTarget('weight_reps', lift(11.25, 15))).toEqual(lift(13.75, 11))
+    expect(nextTarget('weight_reps', lift(60, 10))).toEqual(lift(62, 8))
+    expect(nextTarget('weight_reps', lift(11.25, 15))).toEqual(lift(13.25, 11))
   })
   it('bodyweight, time and distance', () => {
     expect(nextTarget('bodyweight_reps', lift(-15, 12))).toEqual(lift(-15, 13))

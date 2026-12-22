@@ -88,7 +88,7 @@ def plateau(lift: Lift | None) -> Insight | None:
         kind="plateau",
         tone="nudge",
         title="Ready for a small step?",
-        text=f"{lift.name}: your best lately is {lift_text(lift)}. Try +2.5 kg or +1 rep next time.",
+        text=f"{lift.name}: your best lately is {lift_text(lift)}. Try +2 kg or +1 rep next time.",
         link=InsightLink(to="exercise", exercise_id=lift.exercise_id),
     )
 
