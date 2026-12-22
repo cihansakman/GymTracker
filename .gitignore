@@ -1,0 +1,38 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.neon-url
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+coverage/
+test-results/
+playwright-report/
+
+# Database dumps
+*.dump
+*.sql.gz
+
+# Logs, editors, OS
+*.log
+.idea/
+.vscode/
+*.swp
+.DS_Store
