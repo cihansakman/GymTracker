@@ -2,6 +2,7 @@ import { MOODS, REST_DAY, moodLabel } from '../lib/animals'
 import { formatDay, localDate, monthGrid } from '../lib/dates'
 import Animal, { PixelArt } from './Animal'
 import { CheckIcon } from './icons'
+import { Skeleton } from './ui'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -14,7 +15,7 @@ const label = (date, day, rest) => {
  * `days` maps YYYY-MM-DD to { categories, mood } of the days trained. Each shows the animal of its mood over the
  * colours of its categories. From the first of them on, past days without training get a moon.
  */
-export default function Calendar({ year, month, days, onPick }) {
+export default function Calendar({ year, month, days, loading, onPick }) {
   const today = localDate()
   const first = Object.keys(days).sort()[0]
   return (
@@ -44,6 +45,7 @@ export default function Calendar({ year, month, days, onPick }) {
               >
                 {Number(date.slice(8))}
               </span>
+              {loading && date <= today && <Skeleton className="size-9 !rounded-[10px]" />}
               {day && (
                 <>
                   <span className="grid size-9 place-items-center overflow-hidden rounded-[10px] bg-day">

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { m } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
+import { useWaiting } from '../lib/waiting'
 import { BackIcon, CloseIcon, NextIcon } from './icons'
 
 const TONES = {
@@ -39,11 +40,11 @@ export const Spinner = ({ className = 'size-6' }) => (
   </svg>
 )
 
-export const Loading = ({ label = 'Loading' }) => (
-  <div role="status" className="flex items-center justify-center gap-3 py-10 text-soft">
-    <Spinner /> {label}
-  </div>
-)
+/** For a page without an outline of its own: only the raven, see LoadingRaven. */
+export function Loading({ label = 'Loading' }) {
+  useWaiting()
+  return <p className="sr-only">{label}</p>
+}
 
 export function ErrorNote({ children, onRetry }) {
   if (!children) return null
@@ -72,15 +73,18 @@ export function Field({ label, hint, className = '', ...rest }) {
   )
 }
 
-export const Skeleton = ({ className = '' }) => <div aria-hidden className={`skeleton ${className}`} />
+export const Skeleton = ({ className = '', style }) => <div aria-hidden style={style} className={`skeleton ${className}`} />
 
 /** Placeholder cards in the shape of what is loading. */
-export const SkeletonCards = ({ label, heights = ['h-40'], className = 'space-y-4' }) => (
-  <div role="status" className={className}>
-    <span className="sr-only">{label}</span>
-    {heights.map((h, i) => <Skeleton key={i} className={`!rounded-2xl ${h}`} />)}
-  </div>
-)
+export function SkeletonCards({ label, heights = ['h-40'], className = 'space-y-4' }) {
+  useWaiting()
+  return (
+    <div className={className}>
+      <span className="sr-only">{label}</span>
+      {heights.map((h, i) => <Skeleton key={i} className={`!rounded-2xl ${h}`} />)}
+    </div>
+  )
+}
 
 /** A titled block. `more` is an optional { to, label } link in the header. */
 export function Card({ title, more, className = '', children }) {

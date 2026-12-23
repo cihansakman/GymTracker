@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useOnVisible } from '../lib/hooks'
+import { readSaved, save } from '../lib/saved'
 
 const GymContext = createContext(null)
 export const useGym = () => useContext(GymContext)
 
 /** What every signed-in screen shares: the categories and the open session (null when there is none). */
 export function GymProvider({ children }) {
-  const [categories, setCategories] = useState(null)
+  const [categories, setCategories] = useState(() => readSaved('categories') ?? null)
   const [active, setActive] = useState(undefined)
   const [error, setError] = useState(null)
   const loaded = useRef(false)
@@ -33,6 +34,7 @@ export function GymProvider({ children }) {
       if (list) {
         loaded.current = true
         setCategories(list)
+        save('categories', list)
       }
       // A screen may have started or ended a session while we were asking.
       if (seen === version.current) setActive(session)

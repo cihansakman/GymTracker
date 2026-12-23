@@ -17,7 +17,18 @@
     <meta name="format-detection" content="telephone=no" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app has loaded. -->
+      <style>
+        .boot { display: grid; min-height: 100dvh; place-items: center; }
+        .boot img { width: 5rem; border-radius: 1.25rem; image-rendering: pixelated; }
+        @media (prefers-reduced-motion: no-preference) {
+          .boot img { animation: boot 0.84s cubic-bezier(0.3, 0, 0.6, 1) infinite; }
+        }
+        @keyframes boot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-35%); } }
+      </style>
+      <div class="boot"><img src="/icon-192.png" alt="Loading Liftimals" /></div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -15,8 +15,9 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
-from app.models import Exercise, TrackingType, User, WorkoutCategory, WorkoutSession
-from app.seed.seed import CATEGORIES, EXERCISES_FILE, seed
+from app.models import Exercise, SeedState, TrackingType, User, WorkoutCategory, WorkoutSession
+from app.seed.seed import CATEGORIES, EXERCISES_FILE, is_seeded, seed
+from app.start import is_migrated
 
 BACKEND = Path(__file__).parents[2]
 SCHEMA = "gt_db_tests"
@@ -97,6 +98,21 @@ async def test_seed_is_idempotent_and_leaves_user_rows_alone(engine):
         for row in (own, taken, edited):
             await session.refresh(row)
         assert (own.name, taken.name, edited.name) == ("Mine", "My plank", "Push-Up")
+
+
+async def test_start_skips_what_is_already_done(engine):
+    async with AsyncSession(engine) as session:
+        assert await is_migrated(session)
+        await seed(session)
+        assert await is_seeded(session)
+        (await session.get(SeedState, 1)).fingerprint = "older data"
+        await session.flush()
+        assert not await is_seeded(session)
+        await session.exec(text("UPDATE alembic_version SET version_num = '0001'"))
+        assert not await is_migrated(session)
+        await session.exec(text("DROP TABLE alembic_version"))
+        assert not await is_migrated(session)
+        await session.rollback()
 
 
 async def test_only_one_open_session_per_user(engine):

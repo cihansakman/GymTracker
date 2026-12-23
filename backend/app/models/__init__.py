@@ -229,3 +229,12 @@ class WorkoutSet(SQLModel, table=True):
     distance_m: int | None = None
     is_warmup: bool = Field(default=False)
     created_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
+
+
+class SeedState(SQLModel, table=True):
+    """One row: which version of the default data is loaded, so that a start can skip it."""
+
+    __tablename__ = "seed_state"
+
+    id: int = Field(default=1, primary_key=True)
+    fingerprint: str = Field(max_length=64)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { readSaved, save } from './saved'
 
 /** Run an async action once at a time, keeping its error for display. Resolves to undefined on failure. */
 export function useAction(fn) {
@@ -27,16 +28,21 @@ export function useAction(fn) {
   return { run, busy, error, setError }
 }
 
-/** Load data when `deps` change; answers to outdated requests are dropped. */
-export function useLoad(fn, deps) {
-  const [state, setState] = useState({ data: undefined, error: null, loading: true })
+/**
+ * Load data when `deps` change; answers to outdated requests are dropped. With `saveAs` the data is kept on the
+ * device and shown at once the next time, until the fresh data arrives.
+ */
+export function useLoad(fn, deps, saveAs = null) {
+  const [state, setState] = useState(() => ({ data: saveAs ? readSaved(saveAs) : undefined, error: null, loading: true }))
   const ticket = useRef(0)
   const reload = useCallback(async () => {
     const mine = ++ticket.current
     setState((s) => ({ ...s, error: null, loading: true }))
     try {
       const data = await fn()
-      if (mine === ticket.current) setState({ data, error: null, loading: false })
+      if (mine !== ticket.current) return
+      if (saveAs) save(saveAs, data)
+      setState({ data, error: null, loading: false })
     } catch (e) {
       if (mine === ticket.current) setState((s) => ({ ...s, error: e.message, loading: false }))
     }

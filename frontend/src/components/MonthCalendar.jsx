@@ -19,9 +19,11 @@ export default function MonthCalendar({ categories }) {
   const [{ year, month }, setView] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const [picked, setPicked] = useState(null)
   const key = `${year}-${month}`
+  const isCurrent = year === now.getFullYear() && month === now.getMonth()
   const { data, error, reload } = useLoad(
     async () => ({ key, sessions: await api.get(`/sessions?${query(monthRange(year, month))}`) }),
     [key],
+    isCurrent ? 'month' : null,
   )
   useOnVisible(reload)
 
@@ -42,7 +44,6 @@ export default function MonthCalendar({ categories }) {
     const d = new Date(year, month + by, 1)
     setView({ year: d.getFullYear(), month: d.getMonth() })
   }
-  const isCurrent = year === now.getFullYear() && month === now.getMonth()
   const trained = Object.keys(days).length
 
   return (
@@ -50,13 +51,13 @@ export default function MonthCalendar({ categories }) {
       <header className="flex items-center pt-1 pl-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-[1.2rem] leading-tight">{formatMonth(year, month)} <span className="font-medium text-soft">{year}</span></h2>
-          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? '' : trained ? `${countText(trained, 'day')} trained` : 'No sessions this month'}</p>
+          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? (error ? '' : 'Loading') : trained ? `${countText(trained, 'day')} trained` : 'No sessions this month'}</p>
         </div>
         <IconButton label="Previous month" onClick={() => move(-1)}><BackIcon /></IconButton>
         <IconButton label="Next month" disabled={isCurrent} onClick={() => move(1)}><NextIcon /></IconButton>
       </header>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
-      <Calendar year={year} month={month} days={days} onPick={setPicked} />
+      <Calendar year={year} month={month} days={days} loading={!ready && !error} onPick={setPicked} />
       <ul aria-label="Category colours" className="flex flex-wrap gap-x-3.5 gap-y-1.5 px-2 pt-1 pb-2 text-sm">
         {categories.map((c) => (
           <li key={c.id} className="flex items-center gap-1.5"><Plates categories={[c]} className="h-4 w-2.5" />{c.name}</li>

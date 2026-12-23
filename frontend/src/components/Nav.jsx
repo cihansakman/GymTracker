@@ -18,7 +18,7 @@ const ADMIN = [
 ]
 
 const useStart = () => {
-  const { active } = useGym()
+  const active = useGym()?.active // there is no gym yet while the account loads
   return active ? { to: `/sessions/${active.id}`, label: 'Continue', long: 'Continue session', Icon: PlayIcon, running: true } : { to: '/start', label: 'Start', long: 'Start session', Icon: PlusIcon }
 }
 const startTone = (running) => (running ? 'bg-butter text-ink [--edge:#b98b1f]' : 'bg-main text-white [--edge:var(--color-main-deep)]')

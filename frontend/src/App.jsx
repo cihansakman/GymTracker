@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import HomeSkeleton from './components/HomeSkeleton'
 import { BottomNav, Sidebar } from './components/Nav'
 import { ErrorNote, Loading } from './components/ui'
+import LoadingRaven from './components/LoadingRaven'
 import { Login, Signup } from './pages/Auth'
 import Body from './pages/Body'
 import Favourites from './pages/Favourites'
@@ -49,9 +51,19 @@ function Tabs() {
   )
 }
 
+/** The first moments on a device that does not know its user yet. */
+function Opening() {
+  return (
+    <>
+      <main className="page-wide pt-safe pb-32">{useLocation().pathname === '/' ? <HomeSkeleton /> : <Loading label="Opening your log" />}</main>
+      <BottomNav />
+    </>
+  )
+}
+
 function AppRoutes() {
   const { user, status, notice, check } = useAuth()
-  if (status === 'checking') return <Loading label="Opening your log" />
+  if (status === 'checking') return <Opening />
   if (status === 'failed') return <main className="page pt-safe"><ErrorNote onRetry={check}>Could not reach the server.</ErrorNote></main>
   if (!user) {
     return (
@@ -100,6 +112,7 @@ export default function App() {
           <AuthProvider>
             <AppRoutes />
           </AuthProvider>
+          <LoadingRaven />
         </BrowserRouter>
       </MotionConfig>
     </LazyMotion>

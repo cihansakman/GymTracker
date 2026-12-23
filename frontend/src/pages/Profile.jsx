@@ -14,7 +14,7 @@ import { THEMES, applyTheme } from '../lib/themes'
 import { useAuth } from '../state/auth'
 
 export default function Profile() {
-  const { user, signOut } = useAuth()
+  const { user, revision, signOut } = useAuth()
   const [password, setPassword] = useState(false)
   const [favorites, setFavorites] = useState(null)
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function Profile() {
     <>
       <PageHeader title="Profile" />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
-        <TrainingForm />
+        <TrainingForm key={revision} />
         <div className="space-y-4">
           <Card className="divide-y divide-line !py-1">
             <Row to="/routines" icon={<ListIcon />} title="Routines" text="Your usual workouts, ready to start" />

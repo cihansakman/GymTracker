@@ -1,9 +1,10 @@
 import Animal from '../components/Animal'
 import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PhasePrompt, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
 import MonthCalendar from '../components/MonthCalendar'
-import { ErrorNote, SkeletonCards } from '../components/ui'
+import HomeSkeleton from '../components/HomeSkeleton'
+import { ErrorNote } from '../components/ui'
 import { api, query } from '../lib/api'
-import { localDate } from '../lib/dates'
+import { localDate, weekDates } from '../lib/dates'
 import { useLoad, useOnVisible } from '../lib/hooks'
 import { phaseText } from '../lib/phases'
 import { useAuth } from '../state/auth'
@@ -27,8 +28,8 @@ export default function Home() {
       api.get(`/stats/overview?${query({ today })}`),
       api.get(`/sessions?${query({ from: daysBack(60), to: today })}`),
     ])
-    return { stats, mood: recent.findLast((s) => s.mood)?.mood }
-  }, [today])
+    return { today, stats, mood: recent.findLast((s) => s.mood)?.mood }
+  }, [today], 'home')
   useOnVisible(reload)
 
   const retry = () => {
@@ -36,7 +37,9 @@ export default function Home() {
     refresh()
   }
   const problem = error || gymError
-  const stats = data?.stats
+  // Numbers saved in another week or month would be wrong under today's titles.
+  const current = data && weekDates(data.today)[0] === weekDates(today)[0] && data.today.slice(0, 7) === today.slice(0, 7)
+  const stats = current ? data.stats : undefined
   const empty = stats?.total_sessions === 0
   const phase = phaseText(user, today)
 
@@ -52,12 +55,7 @@ export default function Home() {
       <ErrorNote onRetry={retry}>{problem}</ErrorNote>
       {active && <ContinueBanner session={active} onExpired={retry} />}
 
-      {(!stats || !categories) && !problem && (
-        <div role="status">
-          <span className="sr-only">Loading your overview</span>
-          <SkeletonCards label="" heights={['h-24', 'h-48', 'h-96']} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
-        </div>
-      )}
+      {(!stats || !categories) && !problem && <HomeSkeleton />}
 
       {stats && categories && empty && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
