@@ -40,7 +40,6 @@ const AWAKE_FOR = 10 * 60_000
 const HOLD = 100_000 // one attempt at reading
 const GIVE_UP = 180_000 // no new attempt after this
 const WRITE = 45_000
-const SLOW = 2500 // show it after this
 const UNREACHABLE = 'Could not reach the server. Check your connection and try again.'
 
 let lastAnswer = -Infinity
@@ -95,40 +94,15 @@ export function wake() {
   return waking
 }
 
-// Whether a request is taking noticeably long.
-let slowCount = 0
-const listeners = new Set()
-const setSlow = (by) => {
-  slowCount += by
-  listeners.forEach((fn) => fn())
-}
-export const slowRequests = {
-  get: () => slowCount > 0,
-  subscribe: (fn) => {
-    listeners.add(fn)
-    return () => listeners.delete(fn)
-  },
-}
-
 async function request(method, path, body) {
-  let shown = false
-  const timer = setTimeout(() => {
-    shown = true
-    setSlow(1)
-  }, SLOW)
-  try {
-    if (method !== 'GET' && !(await wake()).ok) throw new ApiError(UNREACHABLE, 0, false)
-    const token = getToken()
-    const answer = method === 'GET' ? await patiently(path, token) : await send(method, path, { body, token, timeout: WRITE })
-    if (answer.ok) return answer.data
-    if (!answer.status) throw new ApiError(answer.timedOut ? 'The server is taking too long. Please try again.' : UNREACHABLE, 0)
-    // Ignore a late 401 that belongs to a token we have already replaced.
-    if (answer.status === 401 && token && token === getToken()) onUnauthorized()
-    throw new ApiError(messageFrom(answer.data, answer.status), answer.status)
-  } finally {
-    clearTimeout(timer)
-    if (shown) setSlow(-1)
-  }
+  if (method !== 'GET' && !(await wake()).ok) throw new ApiError(UNREACHABLE, 0, false)
+  const token = getToken()
+  const answer = method === 'GET' ? await patiently(path, token) : await send(method, path, { body, token, timeout: WRITE })
+  if (answer.ok) return answer.data
+  if (!answer.status) throw new ApiError(answer.timedOut ? 'The server is taking too long. Please try again.' : UNREACHABLE, 0)
+  // Ignore a late 401 that belongs to a token we have already replaced.
+  if (answer.status === 401 && token && token === getToken()) onUnauthorized()
+  throw new ApiError(messageFrom(answer.data, answer.status), answer.status)
 }
 
 export const api = {

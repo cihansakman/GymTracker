@@ -23,7 +23,6 @@ export default function MonthCalendar({ categories }) {
   const { data, error, reload } = useLoad(
     async () => ({ key, sessions: await api.get(`/sessions?${query(monthRange(year, month))}`) }),
     [key],
-    isCurrent ? 'month' : null,
   )
   useOnVisible(reload)
 

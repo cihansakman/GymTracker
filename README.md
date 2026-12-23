@@ -97,7 +97,7 @@ The live app runs on three free plans. The browser only talks to Vercel, which f
 - `git push` updates both the backend and the frontend. When the backend starts it applies migrations and the exercise library, if they changed (`app/start.py`).
 - Secrets live only in Render. Use a different `JWT_SECRET` than locally; changing it signs everyone out.
 - Do not set `FORWARDED_ALLOW_IPS` on Render: the address header could be faked there to get around the login limit.
-- The free backend sleeps after 15 minutes without use. The next visit can take up to a minute: the app shows what it saved last time, wakes the server and only then sends changes (`frontend/src/lib/api.js`).
+- The free backend sleeps after 15 minutes without use. The next visit can take up to a minute: the app opens in outline, wakes the server and only then sends changes (`frontend/src/lib/api.js`).
 - Create the first admin from this folder, with the local containers running:
 
 ```bash

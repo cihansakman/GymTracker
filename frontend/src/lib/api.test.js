@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-let api, slowRequests, calls
+let api, calls
 const store = new Map()
 const answer = (status, data = {}) => ({ status, ok: status < 400, text: async () => JSON.stringify(data) })
 
@@ -20,23 +20,18 @@ beforeEach(async () => {
   store.clear()
   vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) })
   vi.resetModules() // every test starts with a sleeping server
-  ;({ api, slowRequests } = await import('./api'))
+  api = (await import('./api')).api
 })
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
-it('waits for a server that needs a minute, and shows it meanwhile', async () => {
+it('waits for a server that needs a minute', async () => {
   serve(() => after(60_000, answer(200, { hello: 1 })))
   const result = api.get('/x')
-  await vi.advanceTimersByTimeAsync(2000)
-  expect(slowRequests.get()).toBe(false)
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(slowRequests.get()).toBe(true)
-  await vi.advanceTimersByTimeAsync(58_000)
+  await vi.advanceTimersByTimeAsync(61_000)
   expect(await result).toEqual({ hello: 1 })
-  expect(slowRequests.get()).toBe(false)
   expect(calls).toHaveLength(1)
 })
 

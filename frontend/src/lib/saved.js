@@ -1,5 +1,5 @@
-// What was on the screen last time, kept on the device so the app opens with content while the server wakes up.
-// Fresh data always replaces it. Signing out removes it.
+// The user and the categories, kept on the device so the app opens at once while the server wakes up.
+// Fresh data always replaces them. Signing out removes them.
 const PREFIX = 'liftimals.saved.'
 
 export function readSaved(key) {

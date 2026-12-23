@@ -4,7 +4,7 @@ import MonthCalendar from '../components/MonthCalendar'
 import HomeSkeleton from '../components/HomeSkeleton'
 import { ErrorNote } from '../components/ui'
 import { api, query } from '../lib/api'
-import { localDate, weekDates } from '../lib/dates'
+import { localDate } from '../lib/dates'
 import { useLoad, useOnVisible } from '../lib/hooks'
 import { phaseText } from '../lib/phases'
 import { useAuth } from '../state/auth'
@@ -28,8 +28,8 @@ export default function Home() {
       api.get(`/stats/overview?${query({ today })}`),
       api.get(`/sessions?${query({ from: daysBack(60), to: today })}`),
     ])
-    return { today, stats, mood: recent.findLast((s) => s.mood)?.mood }
-  }, [today], 'home')
+    return { stats, mood: recent.findLast((s) => s.mood)?.mood }
+  }, [today])
   useOnVisible(reload)
 
   const retry = () => {
@@ -37,9 +37,7 @@ export default function Home() {
     refresh()
   }
   const problem = error || gymError
-  // Numbers saved in another week or month would be wrong under today's titles.
-  const current = data && weekDates(data.today)[0] === weekDates(today)[0] && data.today.slice(0, 7) === today.slice(0, 7)
-  const stats = current ? data.stats : undefined
+  const stats = data?.stats
   const empty = stats?.total_sessions === 0
   const phase = phaseText(user, today)
 

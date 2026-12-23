@@ -15,14 +15,9 @@ const weekday = (date, length) => parseDate(date).toLocaleDateString('en-GB', { 
 export default function WeekStamps({ trained, showRest }) {
   const today = localDate()
   const dates = weekDates(today)
-  const { data } = useLoad(
-    async () => ({ from: dates[0], sessions: await api.get(`/sessions?${query({ from: dates[0], to: dates[6] })}`) }),
-    [trained.join()],
-    'week',
-  )
+  const { data } = useLoad(() => api.get(`/sessions?${query({ from: dates[0], to: dates[6] })}`), [trained.join()])
   // The last session of a day decides.
-  const sessions = data?.from === dates[0] ? data.sessions : []
-  const moods = Object.fromEntries(sessions.filter((s) => MOODS.includes(s.mood)).map((s) => [s.date, s.mood]))
+  const moods = Object.fromEntries((data ?? []).filter((s) => MOODS.includes(s.mood)).map((s) => [s.date, s.mood]))
   return (
     <ul className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[0.8rem] font-semibold text-soft">
       {dates.map((date, i) => {
