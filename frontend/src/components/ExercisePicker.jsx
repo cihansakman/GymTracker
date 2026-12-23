@@ -11,14 +11,17 @@ import { Button, ErrorNote, Field, Sheet, Spinner } from './ui'
 
 const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band', 'other']
 
-/** `onAdd(exercise)` adds it and rejects when that fails. With `added` ids the sheet stays open to pick several. */
-export default function ExercisePicker({ chosen, added, onAdd, onClose }) {
+/**
+ * `onAdd(exercise)` adds it and rejects when that fails. With `added` ids the sheet stays open to pick
+ * several, and a second tap calls `onRemove(exercise)`.
+ */
+export default function ExercisePicker({ chosen, added, onAdd, onRemove, onClose }) {
   const { categories } = useGym()
   const [creating, setCreating] = useState(null)
   const [adding, setAdding] = useState(null)
   const add = useAction(async (exercise) => {
     setAdding(exercise.id)
-    await onAdd(exercise)
+    await (added?.has(exercise.id) ? onRemove(exercise) : onAdd(exercise))
   })
 
   return (
@@ -28,7 +31,7 @@ export default function ExercisePicker({ chosen, added, onAdd, onClose }) {
         initialCategory={chosen.length === 1 ? chosen[0].id : null}
         note={<ErrorNote>{add.error && `Not added. ${add.error}`}</ErrorNote>}
         lead={(e, content) => (
-          <button type="button" disabled={add.busy || added?.has(e.id)} aria-label={`${added?.has(e.id) ? 'Added:' : 'Add'} ${e.name}`} onClick={() => add.run(e)} className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 text-left active:bg-oat-deep">
+          <button type="button" disabled={add.busy} aria-pressed={added?.has(e.id)} aria-label={`Add ${e.name}`} onClick={() => add.run(e)} className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 text-left active:bg-oat-deep">
             <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${added?.has(e.id) ? 'bg-main text-white' : 'bg-oat-deep'}`}>
               {add.busy && adding === e.id ? <Spinner className="size-5" /> : added?.has(e.id) ? <CheckIcon className="size-5" /> : <PlusIcon className="size-5" />}
             </span>

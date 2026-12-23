@@ -101,7 +101,7 @@ export default function ExerciseBrowser({ initialCategory = null, hint = false, 
           el.parentElement.scrollLeft = el.offsetLeft - 80
         }
       }}
-      onClick={() => setPicked(id)}
+      onClick={() => setPicked(filter === id ? null : id)}
       className={chip(filter === id)}
     >
       {icon}{label}

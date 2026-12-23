@@ -65,6 +65,7 @@ function Editor({ routine, id, categories }) {
     if (items.length >= MAX_EXERCISES) throw new Error(`A routine holds at most ${MAX_EXERCISES} exercises.`)
     setList((list) => (list.some((x) => x.exercise.id === exercise.id) ? list : [...list, { exercise, target_sets: 3 }]))
   }
+  const remove = (exercise) => setList((list) => list.filter((x) => x.exercise.id !== exercise.id))
   const missing = !name.trim() ? 'Give it a name' : !items.length ? 'Add an exercise' : !picked.length ? 'Pick a category' : null
 
   return (
@@ -81,7 +82,7 @@ function Editor({ routine, id, categories }) {
                   <div className="flex items-center gap-2">
                     <span className="w-5 shrink-0 font-display font-bold text-soft">{i + 1}</span>
                     <span className="min-w-0 flex-1 py-2 leading-snug font-semibold">{exercise.name}</span>
-                    <IconButton label={`Remove ${exercise.name}`} className="text-soft" onClick={() => setList(items.filter((x) => x.exercise.id !== exercise.id))}><CloseIcon className="size-5" /></IconButton>
+                    <IconButton label={`Remove ${exercise.name}`} className="text-soft" onClick={() => remove(exercise)}><CloseIcon className="size-5" /></IconButton>
                   </div>
                   <div className="flex items-center">
                     <div role="group" aria-label={`Target for ${exercise.name}`} className="flex items-center rounded-xl bg-oat">
@@ -117,7 +118,7 @@ function Editor({ routine, id, categories }) {
           <Button className="w-full" busy={save.busy} disabled={!!missing} onClick={() => save.run()}>{missing || (save.error ? 'Try again' : 'Save routine')}</Button>
         </div>
       </div>
-      {sheet === 'add' && <ExercisePicker chosen={categories.filter((c) => picked.includes(c.id))} added={new Set(items.map((x) => x.exercise.id))} onAdd={add} onClose={() => setSheet(null)} />}
+      {sheet === 'add' && <ExercisePicker chosen={categories.filter((c) => picked.includes(c.id))} added={new Set(items.map((x) => x.exercise.id))} onAdd={add} onRemove={remove} onClose={() => setSheet(null)} />}
       {sheet === 'leave' && <ConfirmSheet title="Leave without saving?" confirmLabel="Leave" cancelLabel="Keep editing" onConfirm={() => navigate('/routines')} onClose={() => setSheet(null)}>Your changes to this routine are not saved yet.</ConfirmSheet>}
       {sheet === 'delete' && <ConfirmSheet title={`Delete ${routine.name}?`} confirmLabel="Delete" busy={del.busy} error={del.error} onConfirm={del.run} onClose={() => setSheet(null)}>Sessions you did with it stay in your log.</ConfirmSheet>}
     </main>

@@ -303,7 +303,7 @@ function EditDetails({ session, categories, apply, onClose }) {
   const [mood, setMood] = useState(session.mood)
   const [picked, setPicked] = useState(session.categories.map((c) => c.id))
   const save = useAction(async () => {
-    const fresh = await api.patch(`/sessions/${session.id}`, { ...(mood && { mood }), category_ids: picked })
+    const fresh = await api.patch(`/sessions/${session.id}`, { mood, category_ids: picked })
     apply(fresh)
     onClose()
   })

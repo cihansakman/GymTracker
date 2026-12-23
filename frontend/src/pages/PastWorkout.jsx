@@ -101,7 +101,7 @@ export default function PastWorkout() {
           </div>
           <section>
             <h2 className="mb-2 text-xl">How did you feel? <span className="font-sans text-base font-normal text-soft">(optional)</span></h2>
-            <MoodPicker value={mood} onChange={(m) => setMood(mood === m ? null : m)} />
+            <MoodPicker value={mood} onChange={setMood} />
           </section>
         </div>
       )}

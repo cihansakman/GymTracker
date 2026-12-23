@@ -76,7 +76,7 @@ function TrainingForm() {
     setForm((f) => ({ ...f, ...values }))
   }
   // A new phase starts today unless the user says otherwise; going back restores the saved date.
-  const choose = (phase) => patch({ phase, started: phase === initial.phase ? initial.started : localDate() })
+  const choose = (phase) => patch({ phase, started: phase === initial.phase ? initial.started : phase ? localDate() : '' })
 
   const save = useAction(async () => {
     const target = readNumber(TARGET, form.target)
@@ -99,7 +99,7 @@ function TrainingForm() {
           {Object.entries(PHASES).map(([id, p]) => {
             const on = form.phase === id
             return (
-              <button key={id} type="button" aria-pressed={on} onClick={() => choose(id)} className={`key flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 text-left ${on ? 'border-main bg-main-pale [--edge:var(--color-main)]' : 'border-line bg-card'}`}>
+              <button key={id} type="button" aria-pressed={on} onClick={() => choose(on ? null : id)} className={`key flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 text-left ${on ? 'border-main bg-main-pale [--edge:var(--color-main)]' : 'border-line bg-card'}`}>
                 <PhaseIcon phase={id} className="size-14" />
                 <span className="flex-1">
                   <span className="block font-display text-lg leading-tight font-semibold">{p.label}</span>
@@ -109,7 +109,7 @@ function TrainingForm() {
               </button>
             )
           })}
-          {form.phase && <button type="button" onClick={() => patch({ phase: null, started: '' })} className="min-h-11 font-semibold text-soft underline underline-offset-4">No phase right now</button>}
+          {form.phase && <button type="button" onClick={() => choose(null)} className="min-h-11 font-semibold text-soft underline underline-offset-4">No phase right now</button>}
         </div>
         {form.phase && <DateField label="Started on" value={form.started} onChange={(e) => patch({ started: e.target.value })} />}
         <div className="grid grid-cols-2 gap-3">

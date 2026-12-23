@@ -7,6 +7,7 @@ import Plates from './Plates'
 const picked = 'border-main bg-main-pale [--edge:var(--color-main)]'
 const idle = 'border-line bg-card'
 
+/** A second tap on the chosen mood takes it back: `onChange(null)`. */
 export function MoodPicker({ value, onChange }) {
   return (
     <div role="group" aria-label="Mood" className="grid grid-cols-3 gap-2.5">
@@ -15,7 +16,7 @@ export function MoodPicker({ value, onChange }) {
           key={mood}
           type="button"
           aria-pressed={value === mood}
-          onClick={() => onChange(mood)}
+          onClick={() => onChange(value === mood ? null : mood)}
           className={`key flex flex-col items-center rounded-2xl border-2 p-2 pb-1.5 ${value === mood ? picked : idle}`}
         >
           <m.span className="block" animate={{ scale: value === mood ? [1, 1.12, 1] : 1 }} transition={{ duration: 0.22 }}>
