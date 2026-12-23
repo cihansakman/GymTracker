@@ -27,16 +27,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('waits for a server that needs a minute, and says so meanwhile', async () => {
+it('waits for a server that needs a minute, and shows it meanwhile', async () => {
   serve(() => after(60_000, answer(200, { hello: 1 })))
   const result = api.get('/x')
   await vi.advanceTimersByTimeAsync(2000)
-  expect(slowRequests.get()).toBe(null)
+  expect(slowRequests.get()).toBe(false)
   await vi.advanceTimersByTimeAsync(1000)
-  expect(slowRequests.get()).toBe('waking')
+  expect(slowRequests.get()).toBe(true)
   await vi.advanceTimersByTimeAsync(58_000)
   expect(await result).toEqual({ hello: 1 })
-  expect(slowRequests.get()).toBe(null)
+  expect(slowRequests.get()).toBe(false)
   expect(calls).toHaveLength(1)
 })
 

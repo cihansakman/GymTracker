@@ -40,7 +40,7 @@ const AWAKE_FOR = 10 * 60_000
 const HOLD = 100_000 // one attempt at reading
 const GIVE_UP = 180_000 // no new attempt after this
 const WRITE = 45_000
-const SLOW = 2500 // say something after this
+const SLOW = 2500 // show it after this
 const UNREACHABLE = 'Could not reach the server. Check your connection and try again.'
 
 let lastAnswer = -Infinity
@@ -95,17 +95,15 @@ export function wake() {
   return waking
 }
 
-// Requests that take noticeably long: null, 'waking' or 'slow'.
+// Whether a request is taking noticeably long.
 let slowCount = 0
-let slowState = null
 const listeners = new Set()
 const setSlow = (by) => {
   slowCount += by
-  slowState = slowCount ? (slowState ?? (isAwake() ? 'slow' : 'waking')) : null
   listeners.forEach((fn) => fn())
 }
 export const slowRequests = {
-  get: () => slowState,
+  get: () => slowCount > 0,
   subscribe: (fn) => {
     listeners.add(fn)
     return () => listeners.delete(fn)

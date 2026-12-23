@@ -110,6 +110,11 @@
 .raven:popover-open {
   display: grid;
 }
+/* Keeps the word readable on top of any content. */
+.raven-text {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px var(--color-oat);
+}
 
 @utility skeleton {
   border-radius: 0.75rem;
@@ -163,11 +168,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .raven { animation: appear 0.2s 0.35s backwards; } /* quick loads never show it */
   .hop { animation: bounce-up 0.84s cubic-bezier(0.3, 0, 0.6, 1) infinite; }
-  .hop-shadow { animation: bounce-shadow 0.84s cubic-bezier(0.3, 0, 0.6, 1) infinite; }
 }
 @keyframes appear { from { opacity: 0; } }
 @keyframes bounce-up { 0%, 60%, 100% { transform: translateY(0) scale(1.04, 0.96); } 30% { transform: translateY(-38%) scale(0.98, 1.02); } }
-@keyframes bounce-shadow { 0%, 60%, 100% { transform: scaleX(1); opacity: 1; } 30% { transform: scaleX(0.6); opacity: 0.5; } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0); } }
 @keyframes flex { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5%); } }
 @keyframes hop { 0%, 100% { transform: translateY(5%); } 35% { transform: translateY(0); } 70% { transform: translateY(5%); } }
