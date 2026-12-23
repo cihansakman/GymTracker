@@ -106,6 +106,28 @@
   }
 }
 
+/* Days and times sit in the middle of their field. Safari on the iPhone would put them at its top edge. */
+input:is([type='date'], [type='time']) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  &::-webkit-date-and-time-value {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+  }
+  &::-webkit-datetime-edit {
+    flex: none;
+  }
+  &::-webkit-calendar-picker-indicator {
+    position: absolute;
+    right: 0.875rem;
+    margin: 0;
+  }
+}
+
 /* Only while it is shown, a popover brings its own `display: none`. */
 .raven:popover-open {
   display: grid;

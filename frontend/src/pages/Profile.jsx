@@ -113,8 +113,8 @@ function TrainingForm() {
         </div>
         {form.phase && <Field label="Started on" type="date" value={form.started} onChange={(e) => patch({ started: e.target.value })} />}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Target weight, kg" inputMode="decimal" autoComplete="off" value={form.target} onChange={(e) => patch({ target: e.target.value })} />
-          <Field label="Height, cm" inputMode="decimal" autoComplete="off" value={form.height} onChange={(e) => patch({ height: e.target.value })} />
+          <Field label="Target weight, kg" className="text-center" inputMode="decimal" autoComplete="off" value={form.target} onChange={(e) => patch({ target: e.target.value })} />
+          <Field label="Height, cm" className="text-center" inputMode="decimal" autoComplete="off" value={form.height} onChange={(e) => patch({ height: e.target.value })} />
         </div>
         <div role="group" aria-label="Training days per week">
           <p className="mb-1.5 font-semibold">Training days per week</p>

@@ -76,7 +76,7 @@ function MeasureForm({ entries, fixed, onSaved }) {
         value={form[key]}
         onFocus={(e) => e.target.select()}
         onChange={(e) => { setTyped((t) => ({ ...t, [key]: e.target.value })); setProblem(null); setSaved(false) }}
-        className={`block h-13 w-full rounded-xl border-2 bg-card px-3.5 font-display text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-soft/50 focus:border-soft ${problem?.field === key ? 'border-rust' : 'border-line'}`}
+        className={`block h-13 w-full rounded-xl border-2 bg-card px-3.5 text-center font-display text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-soft/50 focus:border-soft ${problem?.field === key ? 'border-rust' : 'border-line'}`}
       />
     </label>
   )
@@ -87,7 +87,7 @@ function MeasureForm({ entries, fixed, onSaved }) {
       {!fixed && (
         <label className="block">
           <span className="mb-1 block text-[0.95rem] font-semibold">Day</span>
-          <input type="date" required max={localDate()} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false) }} className="block h-13 w-full min-w-0 appearance-none rounded-xl border-2 border-line bg-card px-3.5 text-left text-[1.0625rem] outline-none focus:border-soft" />
+          <input type="date" required max={localDate()} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false) }} className="h-13 w-full min-w-0 appearance-none rounded-xl border-2 border-line bg-card px-3.5 font-display text-xl font-semibold outline-none focus:border-soft" />
         </label>
       )}
       <div className="grid grid-cols-2 gap-3">{BODY_FIELDS.slice(0, 2).map(input)}</div>
