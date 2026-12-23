@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PhaseIcon } from '../components/Animal'
 import { ListIcon, CheckIcon, KeyIcon, MailIcon, NextIcon, PeopleIcon, StarIcon } from '../components/icons'
-import { Button, Card, ErrorNote, Field, PageHeader, Sheet } from '../components/ui'
+import { Button, Card, DateField, ErrorNote, Field, PageHeader, Sheet } from '../components/ui'
 import { api } from '../lib/api'
 import { readNumber } from '../lib/body'
 import { localDate } from '../lib/dates'
@@ -111,7 +111,7 @@ function TrainingForm() {
           })}
           {form.phase && <button type="button" onClick={() => patch({ phase: null, started: '' })} className="min-h-11 font-semibold text-soft underline underline-offset-4">No phase right now</button>}
         </div>
-        {form.phase && <Field label="Started on" type="date" value={form.started} onChange={(e) => patch({ started: e.target.value })} />}
+        {form.phase && <DateField label="Started on" value={form.started} onChange={(e) => patch({ started: e.target.value })} />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Target weight, kg" className="text-center" inputMode="decimal" autoComplete="off" value={form.target} onChange={(e) => patch({ target: e.target.value })} />
           <Field label="Height, cm" className="text-center" inputMode="decimal" autoComplete="off" value={form.height} onChange={(e) => patch({ height: e.target.value })} />

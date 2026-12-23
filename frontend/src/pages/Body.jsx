@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { LineChart } from '../components/charts'
 import { ChevronIcon, PencilIcon } from '../components/icons'
-import { Button, Card, Choice, ErrorNote, PageHeader, Sheet, SkeletonCards } from '../components/ui'
+import { Button, Card, Choice, DateField, ErrorNote, PageHeader, Sheet, SkeletonCards } from '../components/ui'
 import { api } from '../lib/api'
 import { BODY_FIELDS, bodyChanges, buildMeasurement, formFromMeasurement, lastValues } from '../lib/body'
 import { formatDay, localDate, parseDate } from '../lib/dates'
@@ -85,10 +85,7 @@ function MeasureForm({ entries, fixed, onSaved }) {
   return (
     <form noValidate onSubmit={submit} className="space-y-3">
       {!fixed && (
-        <label className="block">
-          <span className="mb-1 block text-[0.95rem] font-semibold">Day</span>
-          <input type="date" required max={localDate()} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false) }} className="h-13 w-full min-w-0 appearance-none rounded-xl border-2 border-line bg-card px-3.5 font-display text-xl font-semibold outline-none focus:border-soft" />
-        </label>
+        <DateField label="Day" required max={localDate()} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false) }} className="border-2 font-display !text-xl font-semibold" />
       )}
       <div className="grid grid-cols-2 gap-3">{BODY_FIELDS.slice(0, 2).map(input)}</div>
       {!fixed && (

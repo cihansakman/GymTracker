@@ -37,6 +37,9 @@ export function monthRange(year, month) {
 export const formatDay = (str) =>
   parseDate(str).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
+/** 23 December 2026 */
+export const formatDate = (str) => parseDate(str).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
 export const formatMonth = (year, month) =>
   new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long' })
 

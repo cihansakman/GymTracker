@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { m } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
+import { formatDate } from '../lib/dates'
 import { useWaiting } from '../lib/waiting'
 import { BackIcon, CloseIcon, NextIcon } from './icons'
 
@@ -69,6 +70,23 @@ export function Field({ label, hint, className = '', ...rest }) {
         {...rest}
       />
       {hint && <span className="mt-1.5 block text-sm text-soft">{hint}</span>}
+    </label>
+  )
+}
+
+/** A day written in full. The browser's own field lies on top, unseen, and opens its picker. */
+export function DateField({ label, value, className = '', ...rest }) {
+  const openPicker = (e) => {
+    // A touch opens it anyway, a mouse would have to hit the small calendar icon.
+    if (window.matchMedia('(pointer: fine)').matches) e.currentTarget.showPicker?.()
+  }
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-semibold">{label}</span>
+      <span className={`relative flex h-13 items-center justify-center rounded-xl border border-line bg-card px-2 text-[1.0625rem] whitespace-nowrap has-focus:border-soft has-focus-visible:outline-3 has-focus-visible:outline-main ${className}`}>
+        <span aria-hidden className={value ? '' : 'text-soft'}>{value ? formatDate(value) : 'Choose a day'}</span>
+        <input type="date" value={value} onClick={openPicker} className="absolute inset-0 size-full min-w-0 cursor-pointer appearance-none text-[1.0625rem] opacity-0" {...rest} />
+      </span>
     </label>
   )
 }

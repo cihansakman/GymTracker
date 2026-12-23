@@ -106,8 +106,8 @@
   }
 }
 
-/* Days and times sit in the middle of their field. Safari on the iPhone would put them at its top edge. */
-input:is([type='date'], [type='time']) {
+/* Times sit in the middle of their field. Safari on the iPhone would put them at its top edge. */
+input[type='time'] {
   position: relative;
   display: flex;
   align-items: center;

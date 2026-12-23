@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, localDate, monthGrid, monthRange, parseDate, wasAutoEnded } from './dates'
+import { formatClock, formatDate, localDate, monthGrid, monthRange, parseDate, wasAutoEnded } from './dates'
 
 describe('localDate', () => {
   it('uses the local day just after and just before midnight', () => {
@@ -10,6 +10,10 @@ describe('localDate', () => {
   it('round-trips through parseDate', () => {
     expect(localDate(parseDate('2026-03-29'))).toBe('2026-03-29')
   })
+})
+
+it('writes a day in full', () => {
+  expect(formatDate('2026-12-03')).toBe('3 December 2026')
 })
 
 describe('monthGrid', () => {

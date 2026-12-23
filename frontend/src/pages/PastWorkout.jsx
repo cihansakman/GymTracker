@@ -4,7 +4,7 @@ import { chip } from '../components/ExerciseBrowser'
 import { MinusIcon, PlusIcon } from '../components/icons'
 import { CategoryPicker, MoodPicker } from '../components/Pickers'
 import Plates from '../components/Plates'
-import { Button, ErrorNote, Field, IconButton, Loading, PageHeader } from '../components/ui'
+import { Button, DateField, ErrorNote, Field, IconButton, Loading, PageHeader } from '../components/ui'
 import { api } from '../lib/api'
 import { isoLocal, localDate, parseDate } from '../lib/dates'
 import { useAction, useLoad } from '../lib/hooks'
@@ -71,7 +71,7 @@ export default function PastWorkout() {
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
             <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3">
-              <Field label="Day" type="date" value={date} min={earliest} max={localDate()} onChange={(e) => setDate(e.target.value)} />
+              <DateField label="Day" value={date} min={earliest} max={localDate()} onChange={(e) => setDate(e.target.value)} />
               <Field label="Started at" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
             <div role="group" aria-label="Length">
