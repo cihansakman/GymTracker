@@ -6,6 +6,7 @@ import { useAction, useNow } from '../lib/hooks'
 import { hidePawsIntro, showPawsIntro } from '../lib/paws'
 import { PHASES } from '../lib/phases'
 import { agoText, compact, countText, formatChange, kcalText, kgText, minutesText, shortDay } from '../lib/stats'
+import { closeTip, openTips, readClosed, saveClosed } from '../lib/tips'
 import { useAuth } from '../state/auth'
 import Animal, { PhaseIcon } from './Animal'
 import { BarChart } from './charts'
@@ -43,8 +44,16 @@ const insightTarget = (link, active) =>
     exercise: [`/progress/${link.exercise_id}`, 'See progress'],
   })[link.to]
 
-export function Insights({ insights, active }) {
+export function Insights({ insights: found, active }) {
   const [all, setAll] = useState(false)
+  const [closed, setClosed] = useState(readClosed)
+  const today = localDate()
+  const insights = openTips(found, closed, today)
+  const close = (tip) => {
+    const next = closeTip(closed, tip, today)
+    setClosed(next)
+    saveClosed(next)
+  }
   if (!insights.length) return null
   return (
     <section aria-label="Tips and highlights">
@@ -62,6 +71,7 @@ export function Insights({ insights, active }) {
                   <Link to={target[0]} className="mt-auto -mb-1.5 flex min-h-11 items-center gap-0.5 self-start font-semibold text-ink">{target[1]}<NextIcon className="size-4" /></Link>
                 )}
               </div>
+              <IconButton label={`Dismiss: ${item.title}`} className="-mt-1.5 -mr-1.5 text-soft" onClick={() => close(item)}><CloseIcon className="size-5" /></IconButton>
             </li>
           )
         })}
@@ -100,7 +110,7 @@ export function PawsCard({ month }) {
       <div className="flex items-center gap-3">
         <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-main-pale text-main"><PawIcon className="size-7" /></span>
         <p>
-          <span className="font-display text-4xl leading-none font-bold">{month.paws}</span>
+          <span className="font-display text-4xl leading-none font-bold">{String(month.paws).replace('-', '−')}</span>
           <span className="font-display text-xl font-semibold text-soft"> this month</span>
           <span className="block text-[0.95rem] text-soft">{month.paws_previous ? `${pawText(month.paws_previous)} by this day last month` : 'About 1% stronger earns one paw.'}</span>
         </p>
