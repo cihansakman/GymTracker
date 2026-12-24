@@ -6,6 +6,7 @@ import { EMPTY_FORM, describeSet, formFromSet, isPerHand, weightStep } from '../
 import { shortDay } from '../lib/stats'
 import ExerciseInfo, { exerciseMeta } from './ExerciseInfo'
 import { CheckIcon, ChevronIcon, MedalIcon, NextIcon, PencilIcon, TrendIcon } from './icons'
+import { PawBadge } from './Paws'
 import SetForm from './SetForm'
 import { Button, ConfirmSheet, ErrorNote, Sheet } from './ui'
 
@@ -85,6 +86,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
             </ul>
           </div>
         )}
+        {item.sets_mark && workSets > 0 && <p className="text-[0.95rem] text-soft">These sets are your mark. Beat them next time to earn paws.</p>}
         {!logging && !sets.length && <p className="text-soft">No sets logged.</p>}
 
         {logging && (
@@ -140,9 +142,14 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
       )}
     </>
   )
-  const badge = progress && (
-    <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display text-base font-semibold ${done ? 'bg-butter' : 'bg-oat'}`}>
-      {done && <CheckIcon className="size-4" />}{progress}
+  const badges = (
+    <span className="flex shrink-0 flex-col items-end gap-1">
+      {progress && (
+        <span className={`flex items-center gap-1 rounded-lg px-2 py-0.5 font-display text-base font-semibold ${done ? 'bg-butter' : 'bg-oat'}`}>
+          {done && <CheckIcon className="size-4" />}{progress}
+        </span>
+      )}
+      {item.paws > 0 && <PawBadge paws={item.paws} />}
     </span>
   )
   const meta = `${exerciseMeta(exercise)}${perHand ? ' · kg per hand' : ''}`
@@ -159,13 +166,14 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
                   <span className="block font-display text-[1.2rem] leading-tight font-bold">{exercise.name}</span>
                   <span className="block text-sm text-soft">{meta}</span>
                 </span>
-                {badge}
+                {badges}
               </>
             ) : (
               <>
                 {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-butter"><CheckIcon className="size-4" /></span>}
                 <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
                 <span className="shrink-0 text-[0.95rem] text-soft tabular-nums">{[progress, topText(type, sets)].filter(Boolean).join(' · ')}</span>
+                {item.paws > 0 && <span className="shrink-0 font-display font-semibold text-main-deep tabular-nums"><span className="sr-only">earned </span>+{item.paws}<span className="sr-only"> paws</span></span>}
               </>
             )}
             <ChevronIcon className={`-mr-1 size-5 shrink-0 text-soft ${open ? 'mt-1 rotate-180' : '-ml-1'}`} />
@@ -183,7 +191,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
           <h3 className="text-[1.2rem] leading-tight">{exercise.name}</h3>
           <p className="text-sm text-soft">{meta}</p>
         </div>
-        {badge}
+        {badges}
       </header>
       {body}
     </section>

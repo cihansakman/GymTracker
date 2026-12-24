@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { buildHistory } from './history.js'
+import { pawsOf, totalPaws } from './paws.js'
 import { beforeSession, caloriesOf, exerciseHistory, loggedExercises, overview } from './stats.js'
 
 const seed = JSON.parse(readFileSync(new URL('../../backend/app/seed/exercises.json', import.meta.url)))
@@ -71,7 +72,12 @@ const showExerciseTo = (user) => ({ owner, instructions, source_id, ...e }) => (
 const showSession = ({ owner, ...s }) => {
   const show = showExerciseTo(users.find((u) => u.id === owner))
   const history = beforeSession(sessions.filter((x) => x.owner === owner), s)
-  return { ...s, calories: caloriesOf(s, measurements.filter((m) => m.owner === owner)), exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id) })) }
+  const rated = pawsFor(owner).get(s.id)
+  return { ...s, calories: caloriesOf(s, measurements.filter((m) => m.owner === owner)), exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id), paws: rated.get(x.exercise.id)?.paws ?? 0, sets_mark: rated.get(x.exercise.id)?.sets_mark ?? false })) }
+}
+const pawsFor = (owner) => {
+  const user = users.find((u) => u.id === owner)
+  return pawsOf(sessions.filter((s) => s.owner === owner), measurements.filter((m) => m.owner === owner), (s) => user.phase === 'cut' && s.date >= user.phase_started_on)
 }
 const showItem = (s, item) => showSession(s).exercises.find((x) => x.id === item.id)
 const showRoutine = ({ owner, ...r }) => ({ ...r, exercises: r.exercises.map((x) => ({ ...x, exercise: showExerciseTo(users.find((u) => u.id === owner))(x.exercise) })) })
@@ -192,7 +198,17 @@ const routes = [
     measurements = measurements.filter((x) => x !== m)
     return [204]
   }],
-  ['GET', '/stats/overview', ({ user, q, mine }) => overview({ sessions: mine(), measurements: measurements.filter((m) => m.owner === user.id), categories, user, today: q.get('today') })],
+  ['GET', '/stats/overview', ({ user, q, mine }) => overview({ sessions: mine(), measurements: measurements.filter((m) => m.owner === user.id), categories, user, today: q.get('today'), paws: (s) => totalPaws(pawsFor(user.id).get(s.id)) })],
+  ['GET', '/stats/paws', ({ mine, user, q }) => {
+    const rated = pawsFor(user.id)
+    const months = new Map([[q.get('today').slice(0, 7), new Map()]])
+    for (const s of mine().sort((a, b) => b.date.localeCompare(a.date))) {
+      const month = months.get(s.date.slice(0, 7)) ?? new Map()
+      months.set(s.date.slice(0, 7), month)
+      for (const [exercise_id, r] of rated.get(s.id)) if (r.paws) month.set(exercise_id, { exercise_id, name: r.name, paws: r.paws + (month.get(exercise_id)?.paws ?? 0) })
+    }
+    return [...months].slice(0, 12).map(([m, list]) => ({ month: `${m}-01`, paws: totalPaws(list), exercises: [...list.values()].sort((a, b) => b.paws - a.paws) }))
+  }],
   ['GET', '/stats/exercises', ({ mine, showExercise }) => loggedExercises(mine(), showExercise)],
   ['GET', '/stats/exercises/:id', ({ mine, p, showExercise }) => need(exerciseHistory(mine(), p.id, showExercise), 404, 'Not logged yet')],
   ['PUT', '/exercises/:id/favorite', ({ user, p }) => {
@@ -265,10 +281,10 @@ const routes = [
     return [201, showSession(createSession(user, body, start, end))]
   }],
   ['GET', '/sessions/active', ({ mine }) => mine().filter((s) => !s.ended_at).map(showSession)[0] ?? null],
-  ['GET', '/sessions', ({ q, mine }) => mine()
+  ['GET', '/sessions', ({ q, mine, user }, rated = pawsFor(user.id)) => mine()
     .filter((s) => s.date >= q.get('from') && s.date <= q.get('to'))
     .sort((a, b) => a.date.localeCompare(b.date) || a.started_at.localeCompare(b.started_at))
-    .map(({ exercises: list, notes, auto_end_at, owner, ...s }) => ({ ...s, exercise_count: list.length, set_count: list.reduce((n, e) => n + e.sets.length, 0) }))],
+    .map(({ exercises: list, notes, auto_end_at, owner, ...s }) => ({ ...s, exercise_count: list.length, set_count: list.reduce((n, e) => n + e.sets.length, 0), paws: totalPaws(rated.get(s.id)) }))],
   ['GET', '/sessions/:id', ({ s }) => showSession(s)],
   ['PATCH', '/sessions/:id', ({ s, body }) => {
     if (body.category_ids) s.categories = categories.filter((c) => body.category_ids.includes(c.id))

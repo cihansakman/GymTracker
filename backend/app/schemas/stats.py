@@ -18,6 +18,8 @@ class MonthTotals(Output):
     calories_previous: int | None
     sets: int
     minutes: int
+    paws: int
+    paws_previous: int
 
 
 class WeekTotals(Output):
@@ -107,3 +109,15 @@ class ExerciseProgress(Output):
     exercise: ExerciseOut
     best: BestSet | None
     points: list[ExercisePoint]
+
+
+class ExercisePaws(Output):
+    exercise_id: int
+    name: str
+    paws: int
+
+
+class MonthPaws(Output):
+    month: Date  # its first day
+    paws: int
+    exercises: list[ExercisePaws]

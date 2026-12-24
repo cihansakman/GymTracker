@@ -83,13 +83,13 @@ async def test_previous_and_best(client, alice, bob, exercises, start):
     new = await add(plank)
     assert new["previous"] is None and new["best"] is None
 
-    # The session's own sets change neither, and every route returns the same.
+    # The session's own sets change only its paws, and every route returns the same.
     body = lift(150, 5)
     entry = f"{path}/exercises/{added['id']}"
     await client.post(f"{entry}/sets", json=body, headers=alice.headers)
     for url in (path, "/sessions/active"):
         first, second = (await client.get(url, headers=alice.headers)).json()["exercises"]
-        assert first == added | {"sets": first["sets"]} and len(first["sets"]) == 1
+        assert first == added | {"sets": first["sets"], "paws": 5} and len(first["sets"]) == 1
         assert second == new
 
 
@@ -221,8 +221,8 @@ async def test_query_count_with_years_of_data(client, alice, start, categories):
                 for n, id in enumerate(ids[1:], 2)
             )
             await db.commit()
-        assert await count() == with_one <= 8
-        assert adding <= 10
+        assert await count() == with_one <= 9
+        assert adding <= 11
     finally:
         event.remove(engine.sync_engine, "before_cursor_execute", record)
     detail = (await client.get(path, headers=alice.headers)).json()

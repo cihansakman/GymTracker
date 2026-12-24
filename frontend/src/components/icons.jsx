@@ -26,6 +26,12 @@ export const ListIcon = (p) => <Icon {...p}><path d="M9.500 6.500h10M9.500 12h10
 export const MailIcon = (p) => <Icon {...p}><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4.5 8l7.5 5.5L19.5 8" /></Icon>
 export const PeopleIcon = (p) => <Icon {...p}><circle cx="9" cy="8.5" r="3.5" /><path d="M3 19.5c.5-3.5 2.800-5 6-5s5.5 1.5 6 5M15.5 5.300a3.5 3.5 0 0 1 0 6.400M17.800 15c1.900.7 2.900 2.200 3.200 4.5" /></Icon>
 export const KeyIcon = (p) => <Icon {...p}><circle cx="8" cy="15.5" r="4" /><path d="M11 12.5L19.5 4M16 7.5l3 3" /></Icon>
+export const PawIcon = ({ className = 'size-6' }) => (
+  <svg aria-hidden viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="currentColor">
+    <ellipse cx="4.6" cy="11" rx="2.200" ry="2.800" /><ellipse cx="9.200" cy="5.800" rx="2.300" ry="3" /><ellipse cx="14.800" cy="5.800" rx="2.300" ry="3" /><ellipse cx="19.400" cy="11" rx="2.200" ry="2.800" />
+    <path d="M12 11c-3.200 0-6 3.500-6 6.200 0 1.800 1.300 2.800 2.900 2.800 1.200 0 2-.5 3.100-.5s1.900.5 3.100.5c1.600 0 2.900-1 2.900-2.800 0-2.700-2.800-6.200-6-6.200z" />
+  </svg>
+)
 export const StarIcon = ({ filled, className = 'size-6' }) => (
   <svg aria-hidden viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill={filled ? 'var(--color-butter)' : 'none'} stroke={filled ? '#8a6410' : 'currentColor'} strokeWidth="2" strokeLinejoin="round">
     <path d="M12 3.5l2.600 5.300 5.900.9-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.9z" />

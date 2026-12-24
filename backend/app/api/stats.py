@@ -24,9 +24,11 @@ from app.models import (
 from app.schemas.exercises import CategoryOut, ExerciseOut
 from app.schemas.stats import (
     CategorySets,
+    ExercisePaws,
     ExercisePoint,
     ExerciseProgress,
     ExerciseSummary,
+    MonthPaws,
     Overview,
 )
 from app.schemas.types import PathId
@@ -37,6 +39,7 @@ from app.stats.queries import (
     IS_WEIGHTED,
     load_best_sets,
     load_calories,
+    load_paws,
     working_sets,
 )
 
@@ -47,7 +50,7 @@ CATEGORY_LOOKBACK_DAYS = 60
 
 
 async def load_days(db: AsyncSession, user_id: int, today: Date) -> list[rules.Day]:
-    """All training days, oldest first. Calories and sets only as far back as they are shown."""
+    """All training days, oldest first. Their totals only as far back as they are shown."""
     seconds = extract(
         "epoch", func.coalesce(WorkoutSession.ended_at, func.now()) - WorkoutSession.started_at
     )
@@ -78,8 +81,11 @@ async def load_days(db: AsyncSession, user_id: int, today: Date) -> list[rules.D
     calories = Counter()
     for day, burned in await load_calories(db, user_id, shown):
         calories[day] += burned
+    paws = Counter()
+    for visit, result in await load_paws(db, user_id, rules.previous_month(today)[0], today):
+        paws[visit.date] += result.paws
     return [
-        rules.Day(day, sessions, float(length) / 60, sets.get(day, 0), calories[day])
+        rules.Day(day, sessions, float(length) / 60, sets.get(day, 0), calories[day], paws[day])
         for day, sessions, length in days
     ]
 
@@ -192,6 +198,41 @@ async def get_overview(today: Date, user: CurrentUser, db: DB) -> Overview:
             ]
         ),
     )
+
+
+@router.get("/paws")
+async def get_paws(today: Date, user: CurrentUser, db: DB) -> list[MonthPaws]:
+    """The last 12 months from the first one with a session on, latest first."""
+    check_near_today(today, ("query", "today"))
+    since = (today.replace(day=1) - timedelta(days=334)).replace(day=1)
+    first = (
+        await db.exec(
+            select(func.min(WorkoutSession.date)).where(
+                WorkoutSession.user_id == user.id, WorkoutSession.date.between(since, today)
+            )
+        )
+    ).one()
+    totals: dict[Date, Counter] = {}
+    month = today.replace(day=1)
+    while month >= (first or today).replace(day=1):
+        totals[month] = Counter()
+        month = (month - timedelta(days=1)).replace(day=1)
+    names = {}
+    for visit, result in await load_paws(db, user.id, since, today):
+        names[visit.exercise_id] = visit.name
+        totals[visit.date.replace(day=1)][visit.exercise_id] += result.paws
+    return [
+        MonthPaws(
+            month=month,
+            paws=paws.total(),
+            exercises=[
+                ExercisePaws(exercise_id=id, name=names[id], paws=count)
+                for id, count in sorted(paws.items(), key=lambda item: (-item[1], names[item[0]]))
+                if count
+            ],
+        )
+        for month, paws in totals.items()
+    ]
 
 
 @router.get("/exercises")

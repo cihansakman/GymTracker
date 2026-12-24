@@ -77,6 +77,8 @@ class SessionExerciseOut(Output):
     sets: list[SetOut]
     previous: PreviousOut | None
     best: BestSet | None
+    paws: int
+    sets_mark: bool
 
 
 class SessionBase(Output):
@@ -98,3 +100,4 @@ class SessionOut(SessionBase):
 class SessionSummaryOut(SessionBase):
     exercise_count: int
     set_count: int
+    paws: int

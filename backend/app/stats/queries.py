@@ -2,6 +2,7 @@
 
 from collections.abc import Collection
 from datetime import date as Date
+from itertools import groupby
 
 from sqlalchemy import Float, and_, case, extract, func
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -11,6 +12,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.models import (
     BodyMeasurement,
     Exercise,
+    Phase,
     SessionExercise,
     TrackingType,
     WorkoutSession,
@@ -18,7 +20,7 @@ from app.models import (
 )
 from app.schemas.sessions import PreviousOut, SetOut
 from app.schemas.stats import BestSet
-from app.stats import rules
+from app.stats import paws, rules
 
 IS_WEIGHTED = Exercise.tracking_type == TrackingType.weight_reps
 E1RM = case(
@@ -74,17 +76,61 @@ async def load_best_sets(db: AsyncSession, user_id: int, *filters) -> dict[int, 
     return {row.exercise_id: BestSet.model_validate(row) for row in rows}
 
 
+async def load_weights(db: AsyncSession, user_id: int) -> list[rules.Weight]:
+    """Oldest first."""
+    rows = await db.exec(
+        select(BodyMeasurement.date, BodyMeasurement.weight_kg)
+        .where(BodyMeasurement.user_id == user_id, BodyMeasurement.weight_kg.is_not(None))
+        .order_by(BodyMeasurement.date)
+    )
+    return [rules.Weight(*row) for row in rows]
+
+
+async def load_paws(
+    db: AsyncSession, user_id: int, start: Date, end: Date, *filters
+) -> list[tuple[paws.Visit, paws.Result]]:
+    """What was done from start to end with its paws, oldest first. Cardio does not earn any."""
+    amount = func.coalesce(WorkoutSet.reps, WorkoutSet.duration_s)
+    rows = await db.exec(
+        working_sets(
+            user_id,
+            WorkoutSession.id,
+            SessionExercise.exercise_id,
+            Exercise.name,
+            Exercise.tracking_type,
+            Exercise.equipment,
+            WorkoutSession.date,
+            func.coalesce(WorkoutSession.phase == Phase.cut, False),
+            func.coalesce(WorkoutSet.weight_kg, 0),
+            amount,
+        )
+        .where(
+            Exercise.tracking_type != TrackingType.distance_duration,
+            WorkoutSession.date.between(start - paws.WINDOW, end),
+            *filters,
+        )
+        .order_by(WorkoutSession.started_at, WorkoutSession.id, SessionExercise.exercise_id)
+    )
+    visits = [
+        paws.Visit(*key, [(float(kg), count) for *_, kg, count in group])
+        for key, group in groupby(rows, key=lambda row: tuple(row[:-2]))
+    ]
+    uses_body = any(visit.tracking_type != TrackingType.weight_reps for visit in visits)
+    weights = await load_weights(db, user_id) if uses_body else []
+    results = paws.rate_all(visits, weights, start)
+    return [
+        (visit, result)
+        for visit in visits
+        if (result := results.get((visit.session_id, visit.exercise_id)))
+    ]
+
+
 async def load_calories(db: AsyncSession, user_id: int, *filters) -> list[tuple[Date, int]]:
     """Date and estimated calories of each ended session with working sets.
 
     Empty without a body weight, as there is nothing to estimate from.
     """
-    weights = await db.exec(
-        select(BodyMeasurement.date, BodyMeasurement.weight_kg)
-        .where(BodyMeasurement.user_id == user_id, BodyMeasurement.weight_kg.is_not(None))
-        .order_by(BodyMeasurement.date)
-    )
-    weights = [rules.Weight(*row) for row in weights]
+    weights = await load_weights(db, user_id)
     if not weights:
         return []
     length = extract("epoch", WorkoutSession.ended_at - WorkoutSession.started_at)

@@ -89,7 +89,7 @@ export function exerciseHistory(sessions, exerciseId, show) {
   }
 }
 
-export function overview({ sessions, measurements, categories, user, today }) {
+export function overview({ sessions, measurements, categories, user, today, paws }) {
   const burned = (list) => sum(list, (s) => caloriesOf(s, measurements)) || null
   const inRange = (from, to) => sessions.filter((s) => s.date >= from && s.date <= to)
   const daysIn = (from) => [...new Set(inRange(from, add(from, 6)).map((s) => s.date))].sort()
@@ -138,6 +138,7 @@ export function overview({ sessions, measurements, categories, user, today }) {
     month: {
       sessions: month.length, sessions_previous: previous.length, calories: burned(month), calories_previous: burned(previous),
       sets: sum(month, setsOf), minutes: Math.round(sum(month, minutesOf)),
+      paws: sum(month, paws), paws_previous: sum(previous, paws),
     },
     weeks: Array.from({ length: 8 }, (_, i) => add(thisWeek, (i - 7) * 7)).map((start) => {
       const list = inRange(start, add(start, 6))

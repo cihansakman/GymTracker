@@ -34,6 +34,7 @@ class Day(NamedTuple):
     minutes: float = 0
     sets: int = 0
     calories: int = 0
+    paws: int = 0
 
 
 class Lift(NamedTuple):
@@ -119,6 +120,8 @@ def month_totals(days: Sequence[Day], today: Date) -> MonthTotals:
         calories_previous=sum(day.calories for day in previous) or None,
         sets=sum(day.sets for day in current),
         minutes=round(sum(day.minutes for day in current)),
+        paws=sum(day.paws for day in current),
+        paws_previous=sum(day.paws for day in previous),
     )
 
 

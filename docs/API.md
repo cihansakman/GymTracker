@@ -10,11 +10,11 @@ Category        {id, slug, name, color_hex}
 Exercise        {id, name, category_id|null, tracking_type, equipment|null, primary_muscles[], secondary_muscles[], is_common, is_favorite}
 ExerciseDetail  Exercise + {instructions[]}
 Set             {id, set_number, weight_kg|null, reps|null, duration_s|null, distance_m|null, is_warmup}
-SessionExercise {id, position, target_sets|null, exercise: Exercise, sets: Set[], previous: Previous|null, best: BestSet|null}
+SessionExercise {id, position, target_sets|null, exercise: Exercise, sets: Set[], previous: Previous|null, best: BestSet|null, paws, sets_mark}
 Previous        {session_id, date, sets: Set[]}   // the latest earlier session with working sets of this exercise; warm-ups left out
 Routine         {id, name, last_used_on|null, categories: Category[], exercises: [{exercise: Exercise, target_sets|null}]}
 Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, calories|null, notes|null, categories: Category[], exercises: SessionExercise[]}
-SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count}
+SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count, paws}
 ```
 `mood`: beast, strong, energetic, calm, tired, sore.
 
@@ -107,6 +107,18 @@ Measurement {id, date, weight_kg|null, body_fat_pct|null, chest_cm|null, waist_c
 - At least one value must remain (422). The date cannot be more than 1 day after the server's UTC date.
 - Bounds: weight_kg 20..400, body_fat_pct 2..70, the rest 10..300.
 
+## Paws
+Points for getting stronger, always calculated from the sets. One paw is about 1% more than the best of the last 8 weeks (56 days) on the same exercise.
+- Set score: `weight * (30 + reps) / 30`, or the weight itself for 1 rep; reps above 12 count half. `bodyweight_reps` adds the body weight of that day (70 kg if unknown), `duration` is `(body weight + weight) * seconds^0.25`. Cardio earns none.
+- The best 3 working sets are compared by rank with the best score at that rank. Gains are averaged over the sets of last time (at most 3); a missing set adds 0, extra sets are ignored.
+- Weight above the heaviest of the 8 weeks counts up to one step (2 kg dumbbells, 2.5 kg otherwise) or 10%, whichever is more.
+- Below 0.25% is 0, otherwise a whole number from 1 to 10 per exercise and session. Never negative.
+- `sets_mark` is true when there is nothing to compare with. In a cut, matching last time earns 1; each session keeps the phase it was done in.
+
+```
+GET /stats/paws?today=  -> [{month, paws, exercises: [{exercise_id, name, paws}]}]   // month is its first day; latest first, at most 12
+```
+
 ## Statistics
 Computed from the user's own data. `today` is the user's local date (within 1 day of UTC). Weeks start on Monday. Warm-up sets never count. `calories` is a rough estimate for ended sessions with working sets: body weight * hours * 7 for logged cardio time and * 3.5 for the rest, rounded to tens per session. It uses the latest weight up to that day, or else the first one after it, and is null when there is nothing to estimate from. e1RM is Epley: `weight * (1 + reps / 30)`, or the weight itself for 1 rep; only `weight_reps` sets of at most 12 reps.
 
@@ -115,7 +127,7 @@ GET /stats/overview?today=  ->
 {
   week: {days_trained, goal, dates: [date]},
   streak_weeks,                                  // weeks in a row that met the goal; the current week counts once met and never breaks it
-  month: {sessions, sessions_previous, calories|null, calories_previous|null, sets, minutes},   // previous = same days of last month
+  month: {sessions, sessions_previous, calories|null, calories_previous|null, sets, minutes, paws, paws_previous},   // previous = same days of last month
   weeks: [{start, sessions, calories|null, sets, minutes}],   // last 8 weeks, oldest first, empty weeks included
   categories: [{category: Category, sets}],      // working sets by exercise category, last 28 days, most first
   records: [{exercise_id, name, weight_kg, reps, e1rm_kg, previous_e1rm_kg, date, session_id}],  // last 30 days, newest first, max 30

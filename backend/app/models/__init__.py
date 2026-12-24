@@ -187,6 +187,7 @@ class WorkoutSession(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id")
     date: Date  # the user's local calendar day
     mood: str | None = Field(default=None, max_length=20)
+    phase: str | None = Field(default=None, max_length=20)  # the user's phase on that day
     started_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
     ended_at: datetime | None = Field(default=None, sa_column=_timestamp(nullable=True))
     notes: str | None = Field(default=None, max_length=2000)

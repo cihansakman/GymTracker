@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom'
 import { setMarks, workingCount } from '../lib/coach'
 import { formatLength } from '../lib/dates'
+import { sessionPaws } from '../lib/paws'
 import { draftFrom } from '../lib/routines'
 import { describeSet } from '../lib/sets'
 import { countText } from '../lib/stats'
 import { Cheer } from './Cheer'
 import { MedalIcon } from './icons'
+import { SessionPaws } from './Paws'
 import { CategoryTags } from './Plates'
 import { Button, Sheet } from './ui'
 
@@ -26,6 +28,7 @@ export default function EndSummary({ session, cut, onClose }) {
     if (top >= 0) records.push({ id: e.id, name: e.exercise.name, text: describeSet(type, e.sets[top]) })
     beaten += marks.filter((x) => x.mark && x.last).length
   }
+  const paws = sessionPaws(session)
   const fromRoutine = session.exercises.some((e) => e.target_sets)
 
   return (
@@ -34,6 +37,7 @@ export default function EndSummary({ session, cut, onClose }) {
         <Cheer mood={session.mood} />
         <p className="font-display text-2xl font-bold">{records.length ? `${countText(records.length, 'new record')}!` : cheer(sets)}</p>
         <CategoryTags categories={session.categories} className="justify-center" />
+        {paws > 0 && <SessionPaws paws={paws} />}
         {records.length > 0 && (
           <ul className="w-full space-y-1 rounded-2xl bg-butter-pale px-3 py-2 text-left">
             {records.map((r) => (

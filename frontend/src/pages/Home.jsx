@@ -1,5 +1,5 @@
 import Animal from '../components/Animal'
-import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PhasePrompt, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
+import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PawsCard, PawsIntro, PhasePrompt, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
 import MonthCalendar from '../components/MonthCalendar'
 import HomeSkeleton from '../components/HomeSkeleton'
 import { ErrorNote } from '../components/ui'
@@ -70,6 +70,7 @@ export default function Home() {
 
       {stats && categories && !empty && (
         <>
+          <PawsIntro />
           <Insights insights={stats.insights} active={active} />
           {!user.phase && <PhasePrompt />}
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -78,6 +79,7 @@ export default function Home() {
               <MonthCalendar categories={categories} />
             </div>
             <div className="space-y-4">
+              <PawsCard month={stats.month} />
               <MonthCard month={stats.month} />
               <WeeksCard weeks={stats.weeks} />
               <WeightCard body={stats.body} />

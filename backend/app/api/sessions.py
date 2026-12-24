@@ -4,7 +4,7 @@ Every write locks the session row first (get_owned with lock=True). That seriali
 to one session, which keeps positions and set numbers consistent under concurrent requests.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from datetime import date as Date
 from typing import Annotated
@@ -32,6 +32,7 @@ from app.models import (
     RoutineExercise,
     SessionExercise,
     TrackingType,
+    User,
     WorkoutSession,
     WorkoutSessionCategory,
     WorkoutSet,
@@ -50,7 +51,7 @@ from app.schemas.sessions import (
     SetOut,
 )
 from app.schemas.types import PathId
-from app.stats.queries import load_best_sets, load_calories, load_previous
+from app.stats.queries import load_best_sets, load_calories, load_paws, load_previous
 
 MAX_LENGTH = timedelta(minutes=settings.session_max_minutes)
 MAX_RANGE_DAYS = 62
@@ -171,6 +172,15 @@ async def load_entries(
         SessionExercise.exercise_id.in_(exercise_ids),
         WorkoutSession.started_at < workout.started_at,
     )
+    rated = await load_paws(
+        db,
+        workout.user_id,
+        workout.date,
+        workout.date,
+        SessionExercise.exercise_id.in_(exercise_ids),
+        WorkoutSession.started_at <= workout.started_at,
+    )
+    paws = {visit.exercise_id: result for visit, result in rated if visit.session_id == workout.id}
     return [
         SessionExerciseOut(
             id=entry.id,
@@ -180,6 +190,8 @@ async def load_entries(
             sets=sets[entry.id],
             previous=previous.get(exercise.id),
             best=best.get(exercise.id),
+            paws=paws[exercise.id].paws if exercise.id in paws else 0,
+            sets_mark=exercise.id in paws and paws[exercise.id].sets_mark,
         )
         for entry, exercise, is_favorite in entries
     ]
@@ -207,14 +219,14 @@ def add_categories(db: AsyncSession, session_id: int, category_ids: set[int]) ->
 
 
 async def create_session(
-    db: AsyncSession, user_id: int, body: SessionIn, **times: datetime
+    db: AsyncSession, user: User, body: SessionIn, **times: datetime
 ) -> SessionOut:
     category_ids = set(body.category_ids or ())
     await check_categories(db, category_ids)
     planned = []
     if body.routine_id is not None:
         # Locked, so an edit at the same time is copied either completely or not at all.
-        routine = await get_owned_routine(db, body.routine_id, user_id, lock=True)
+        routine = await get_owned_routine(db, body.routine_id, user.id, lock=True)
         if routine.last_used_on is None or routine.last_used_on < body.date:
             routine.last_used_on = body.date
         planned = (
@@ -226,7 +238,14 @@ async def create_session(
             )
             category_ids = set(await db.exec(routine_categories))
 
-    workout = WorkoutSession(user_id=user_id, date=body.date, mood=body.mood, **times)
+    in_phase = user.phase_started_on is None or body.date >= user.phase_started_on
+    workout = WorkoutSession(
+        user_id=user.id,
+        date=body.date,
+        mood=body.mood,
+        phase=user.phase if in_phase else None,
+        **times,
+    )
     db.add(workout)
     try:
         await db.flush()
@@ -250,7 +269,7 @@ async def create_session(
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def start_session(body: SessionIn, user: CurrentUser, db: DB) -> SessionOut:
     check_near_today(body.date, ("body", "date"))
-    return await create_session(db, user.id, body)
+    return await create_session(db, user, body)
 
 
 @router.post("/past", status_code=status.HTTP_201_CREATED)
@@ -264,9 +283,7 @@ async def log_past_session(body: PastSessionIn, user: CurrentUser, db: DB) -> Se
         raise invalid(("body", "started_at"), "Must be within the last 2 years")
     if abs((body.date - body.started_at.astimezone(UTC).date()).days) > 1:
         raise invalid(("body", "date"), "Must be the day of the start")
-    return await create_session(
-        db, user.id, body, started_at=body.started_at, ended_at=body.ended_at
-    )
+    return await create_session(db, user, body, started_at=body.started_at, ended_at=body.ended_at)
 
 
 @router.get("/active")
@@ -309,6 +326,9 @@ async def list_sessions(
         .group_by(SessionExercise.session_id)
     )
     counts = {session_id: (exercises, sets) for session_id, exercises, sets in rows}
+    paws = Counter()
+    for visit, result in await load_paws(db, user.id, start, end):
+        paws[visit.session_id] += result.paws
     summaries = []
     for workout in workouts:
         exercise_count, set_count = counts.get(workout.id, (0, 0))
@@ -318,6 +338,7 @@ async def list_sessions(
                 categories=categories[workout.id],
                 exercise_count=exercise_count,
                 set_count=set_count,
+                paws=paws[workout.id],
             )
         )
     return summaries

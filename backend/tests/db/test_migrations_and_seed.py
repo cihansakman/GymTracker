@@ -67,6 +67,32 @@ async def test_migration_roundtrip_matches_models(engine):
     alembic("check")
 
 
+async def test_sessions_get_the_current_phase_from_its_start_on(engine):
+    alembic("downgrade", "0006")
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                """
+                WITH new AS (
+                    INSERT INTO users (email, hashed_password, name, is_admin, phase,
+                                       phase_started_on, created_at)
+                    VALUES ('p@example.com', 'x', 'P', false, 'cut', '2026-03-01', now())
+                    RETURNING id
+                )
+                INSERT INTO workout_sessions (user_id, date, started_at, ended_at)
+                SELECT id, day::date, now(), now() FROM new,
+                    unnest(ARRAY['2026-02-28', '2026-03-01']) AS day
+                """
+            )
+        )
+    alembic("upgrade", "head")
+    async with engine.begin() as conn:
+        rows = await conn.execute(text("SELECT phase FROM workout_sessions ORDER BY date"))
+        assert list(rows.scalars()) == [None, "cut"]
+        await conn.execute(text("DELETE FROM workout_sessions"))
+        await conn.execute(text("DELETE FROM users"))
+
+
 async def test_seed_is_idempotent_and_leaves_user_rows_alone(engine):
     async def ids(session, key, model):
         return dict((await session.exec(select(key, model.id))).all())

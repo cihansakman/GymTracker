@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { formatClock, localDate } from '../lib/dates'
 import { useAction, useNow } from '../lib/hooks'
+import { hidePawsIntro, showPawsIntro } from '../lib/paws'
 import { PHASES } from '../lib/phases'
 import { agoText, compact, countText, formatChange, kcalText, kgText, minutesText, shortDay } from '../lib/stats'
 import { useAuth } from '../state/auth'
 import Animal, { PhaseIcon } from './Animal'
 import { BarChart } from './charts'
-import { CalendarIcon, CheckIcon, FlatIcon, MedalIcon, NextIcon, TapeIcon, TrendIcon } from './icons'
-import { Card, Choice, ErrorNote } from './ui'
+import { CalendarIcon, CheckIcon, CloseIcon, FlatIcon, MedalIcon, NextIcon, PawIcon, TapeIcon, TrendIcon } from './icons'
+import { pawText } from './Paws'
+import { Card, Choice, ErrorNote, IconButton } from './ui'
 import WeekStamps from './WeekStamps'
 
 export function ContinueBanner({ session, onExpired }) {
@@ -88,6 +90,43 @@ export function GoalCard({ week, streak, empty }) {
         {left > 0 ? (empty ? 'Each training day gets the animal of your mood.' : `${left} more to reach your goal by Sunday.`) : streak > 1 ? 'Goal met, streak alive.' : 'Goal met.'}
       </p>
     </Card>
+  )
+}
+
+/** Paws of this month, next to the same days of last month. */
+export function PawsCard({ month }) {
+  return (
+    <Card title="Paws" more={{ to: '/paws', label: 'How they work' }}>
+      <div className="flex items-center gap-3">
+        <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-main-pale text-main"><PawIcon className="size-7" /></span>
+        <p>
+          <span className="font-display text-4xl leading-none font-bold">{month.paws}</span>
+          <span className="font-display text-xl font-semibold text-soft"> this month</span>
+          <span className="block text-[0.95rem] text-soft">{month.paws_previous ? `${pawText(month.paws_previous)} by this day last month` : 'About 1% stronger earns one paw.'}</span>
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+/** Introduces paws once, until it was opened or closed. */
+export function PawsIntro() {
+  const [open, setOpen] = useState(showPawsIntro)
+  if (!open) return null
+  const close = () => {
+    hidePawsIntro()
+    setOpen(false)
+  }
+  return (
+    <section className="flex items-start gap-3 rounded-2xl bg-main-pale p-3 pb-1.5">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-main text-white"><PawIcon /></span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[1.05rem] leading-snug">New: earn paws for getting stronger</h2>
+        <p className="mt-0.5 text-[0.95rem] leading-snug">Beat your own best and see it add up, month by month.</p>
+        <Link to="/paws" className="flex min-h-11 items-center gap-0.5 self-start font-semibold">How paws work<NextIcon className="size-4" /></Link>
+      </div>
+      <IconButton label="Close" className="-mt-1.5 -mr-1.5" onClick={close}><CloseIcon className="size-5" /></IconButton>
+    </section>
   )
 }
 

@@ -10,6 +10,7 @@ import { countText, kcalText } from '../lib/stats'
 import Animal from './Animal'
 import Calendar from './Calendar'
 import { BackIcon, NextIcon } from './icons'
+import { PawBadge, pawText } from './Paws'
 import Plates, { CategoryTags } from './Plates'
 import { ErrorNote, IconButton, Sheet, Skeleton } from './ui'
 
@@ -32,17 +33,19 @@ export default function MonthCalendar({ categories }) {
   const days = useMemo(() => {
     const found = {}
     for (const s of sessions) {
-      const day = (found[s.date] ??= { ids: [], mood: null })
+      const day = (found[s.date] ??= { ids: [], mood: null, paws: 0 })
       day.ids.push(...s.categories.map((c) => c.id))
+      day.paws += s.paws
       day.mood = s.mood ?? day.mood // the last session of a day decides
     }
-    return Object.fromEntries(Object.entries(found).map(([date, { ids, mood }]) => [date, { mood, categories: categories.filter((c) => ids.includes(c.id)) }]))
+    return Object.fromEntries(Object.entries(found).map(([date, { ids, mood, paws }]) => [date, { mood, paws, categories: categories.filter((c) => ids.includes(c.id)) }]))
   }, [sessions, categories])
 
   const move = (by) => {
     const d = new Date(year, month + by, 1)
     setView({ year: d.getFullYear(), month: d.getMonth() })
   }
+  const paws = sessions.reduce((n, s) => n + s.paws, 0)
   const trained = Object.keys(days).length
 
   return (
@@ -50,7 +53,7 @@ export default function MonthCalendar({ categories }) {
       <header className="flex items-center pt-1 pl-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-[1.2rem] leading-tight">{formatMonth(year, month)} <span className="font-medium text-soft">{year}</span></h2>
-          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? (error ? '' : 'Loading') : trained ? `${countText(trained, 'day')} trained` : 'No sessions this month'}</p>
+          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? (error ? '' : 'Loading') : trained ? `${countText(trained, 'day')} trained${paws ? `, ${pawText(paws)}` : ''}` : 'No sessions this month'}</p>
         </div>
         <IconButton label="Previous month" onClick={() => move(-1)}><BackIcon /></IconButton>
         <IconButton label="Next month" disabled={isCurrent} onClick={() => move(1)}><NextIcon /></IconButton>
@@ -93,6 +96,7 @@ function DaySession({ summary: s }) {
         <Animal mood={s.mood} className="size-14" />
         <div className="min-w-0 flex-1">
           <CategoryTags categories={s.categories} className="font-semibold" />
+          {s.paws > 0 && <PawBadge paws={s.paws} className="float-right" />}
           <p className="mt-0.5 text-[0.95rem] text-soft">{[formatTime(s.started_at), !s.ended_at && 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}</p>
           <p className="text-[0.95rem] text-soft">{[data ? countText(workingCount(data), 'working set') : countText(s.set_count, 'set'), data?.calories && `about ${kcalText(data.calories)}`, s.ended_at && formatLength(s)].filter(Boolean).join(', ')}</p>
         </div>
@@ -101,11 +105,11 @@ function DaySession({ summary: s }) {
       {!data && !error && <Skeleton className="mt-3 h-24" />}
       {data?.exercises.length > 0 && (
         <ul className="mt-3 divide-y divide-line border-t border-line">
-          {data.exercises.map(({ id, exercise, sets }) => {
+          {data.exercises.map(({ id, exercise, sets, paws }) => {
             const best = bestSet(exercise.tracking_type, sets)
             return (
               <li key={id} className="flex items-baseline justify-between gap-3 py-2">
-                <span className="min-w-0 leading-snug">{exercise.name}</span>
+                <span className="min-w-0 flex-1 leading-snug">{exercise.name}{paws > 0 && <span className="font-display font-semibold whitespace-nowrap text-main-deep"> +{pawText(paws)}</span>}</span>
                 <span className="shrink-0 font-display font-semibold tabular-nums">{best ? describeSet(exercise.tracking_type, best) : 'no sets'}</span>
               </li>
             )

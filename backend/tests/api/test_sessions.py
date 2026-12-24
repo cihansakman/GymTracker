@@ -318,7 +318,7 @@ async def test_month_list(client, alice, bob, start, add):
     assert [s["id"] for s in listed] == [first["id"], second["id"]]
     assert set(listed[0]) == {
         "id", "date", "mood", "started_at", "ended_at",
-        "categories", "exercise_count", "set_count",
+        "categories", "exercise_count", "set_count", "paws",
     }  # fmt: skip
     assert [c["slug"] for c in listed[0]["categories"]] == ["chest", "legs"]
     assert [(s["exercise_count"], s["set_count"]) for s in listed] == [(2, 3), (0, 0)]

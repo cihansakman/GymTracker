@@ -7,6 +7,7 @@ import ExerciseCard from '../components/ExerciseCard'
 import ExercisePicker from '../components/ExercisePicker'
 import Glance from '../components/Glance'
 import { PencilIcon, PlusIcon } from '../components/icons'
+import { SessionPaws } from '../components/Paws'
 import { CategoryPicker, MoodPicker } from '../components/Pickers'
 import { CategoryTags } from '../components/Plates'
 import QuickAdd, { StartingPoint } from '../components/QuickAdd'
@@ -17,6 +18,7 @@ import { api } from '../lib/api'
 import { isDone, latestFirst, pickFocus, workingCount } from '../lib/coach'
 import { formatDay, formatTime, wasAutoEnded } from '../lib/dates'
 import { useAction, useMedia, useOnVisible } from '../lib/hooks'
+import { sessionPaws } from '../lib/paws'
 import { draftFrom } from '../lib/routines'
 import { sameSet } from '../lib/sets'
 import { useAuth } from '../state/auth'
@@ -104,9 +106,19 @@ function SessionView({ session, apply, reload, loadError }) {
     prevLive.current = live
   }, [live, session, stopRest])
 
-  // The server estimates the calories of an ended session, so ask again after its sets change.
+  // The server works out paws and calories, so ask again after the sets change. Only the latest answer counts.
+  const counting = useRef(0)
   const recount = () => {
-    if (!live) api.get(base).then(({ calories }) => apply((s) => ({ ...s, calories })), () => {})
+    const turn = ++counting.current
+    api.get(base).then((fresh) => {
+      if (turn !== counting.current) return
+      const rated = new Map(fresh.exercises.map((e) => [e.id, e]))
+      apply((s) => ({
+        ...s,
+        calories: fresh.calories,
+        exercises: s.exercises.map((e) => ({ ...e, paws: rated.get(e.id)?.paws ?? e.paws, sets_mark: rated.get(e.id)?.sets_mark ?? e.sets_mark })),
+      }))
+    }, () => {})
   }
   const patchItem = (itemId, change) => {
     apply((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === itemId ? { ...e, sets: change(e.sets) } : e)) }))
@@ -182,6 +194,7 @@ function SessionView({ session, apply, reload, loadError }) {
   })
 
   const setCount = session.exercises.reduce((n, e) => n + e.sets.length, 0)
+  const paws = sessionPaws(session)
   const clearRecord = useCallback(() => setRecord(null), [])
   const shown = latestFirst(session.exercises)
   const nextOf = (index) => {
@@ -224,6 +237,7 @@ function SessionView({ session, apply, reload, loadError }) {
           )}
           {filling && !timedOut && <p className="rounded-xl bg-butter-pale px-3.5 py-3"><strong>Past workout.</strong> Fill in what you did, no clock is running.</p>}
           <Glance session={session} sets={workingCount(session)} rest={timer.length} onRest={() => setSheet('rest')} onExpired={reload} />
+          {!logging && paws > 0 && <SessionPaws paws={paws} />}
           {logging && wide && (
             <div className="space-y-3">
               {bar}

@@ -41,6 +41,8 @@ async def test_empty_account(client, alice, today):
             "calories_previous": None,
             "sets": 0,
             "minutes": 0,
+            "paws": 0,
+            "paws_previous": 0,
         },
         "categories": [],
         "records": [],
@@ -173,7 +175,7 @@ async def test_overview_stays_small_with_two_years_of_data(client, alice, exerci
     event.listen(engine.sync_engine, "before_cursor_execute", count)
     try:
         overview = await get(client, alice, f"overview?today={today}")
-        assert len(statements) <= 9
+        assert len(statements) <= 11
         statements.clear()
         assert len(await get(client, alice, "exercises")) == 3
         assert len(statements) <= 4
