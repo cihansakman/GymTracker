@@ -216,7 +216,7 @@ input[type='time'] {
 }
 .day-paw text {
   fill: #fff;
-  font: 700 12px var(--font-display);
+  font: 700 13px var(--font-display);
   letter-spacing: -0.02em;
 }
 .day-paw.lost text {

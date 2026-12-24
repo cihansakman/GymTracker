@@ -21,7 +21,7 @@ export function PawBadge({ paws, className = '' }) {
 
 /** The paws of one day inside a small paw, for the calendar. */
 export const DayPaw = ({ paws }) => (
-  <svg aria-hidden viewBox="0 0 28 25" className={`day-paw h-5.5 w-[1.55rem] ${paws < 0 ? 'lost' : ''}`}>
+  <svg aria-hidden viewBox="0 0 28 25" className={`day-paw mt-px h-4.75 w-[1.33rem] shrink-0 ${paws < 0 ? 'lost' : ''}`}>
     <ellipse cx="3.700" cy="10" rx="2.500" ry="3.300" transform="rotate(-20 3.7 10)" />
     <ellipse cx="10" cy="4.200" rx="2.700" ry="3.600" />
     <ellipse cx="18" cy="4.200" rx="2.700" ry="3.600" />

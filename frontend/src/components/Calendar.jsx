@@ -37,28 +37,28 @@ export default function Calendar({ year, month, days, loading, onPick }) {
               aria-current={date === today ? 'date' : undefined}
               aria-label={label(date, day, rest)}
               onClick={() => onPick(date)}
-              className="flex h-24 flex-col items-center gap-0.5 rounded-xl pt-0.5 active:bg-oat disabled:text-soft/70"
+              className="flex h-19 flex-col items-center justify-start rounded-xl active:bg-oat disabled:text-soft/70"
             >
               <span
-                className={`grid h-5.5 min-w-5.5 place-items-center rounded-full px-1 font-display text-[0.9rem] leading-none tabular-nums ${
+                className={`grid h-5 min-w-5 place-items-center rounded-full px-1 font-display text-[0.9rem] leading-none tabular-nums ${
                   date === today ? 'bg-main font-bold text-white' : day ? 'font-bold' : ''
                 }`}
               >
                 {Number(date.slice(8))}
               </span>
-              {loading && date <= today && <Skeleton className="size-9 !rounded-[10px]" />}
+              {loading && date <= today && <Skeleton className="size-7.5 !rounded-[9px]" />}
               {day && (
                 <>
-                  <span className="grid size-9 place-items-center overflow-hidden rounded-[10px] bg-day">
+                  <span className="grid size-7.5 shrink-0 place-items-center overflow-hidden rounded-[9px] bg-day">
                     {MOODS.includes(day.mood) ? <Animal mood={day.mood} bare still className="size-full" /> : <CheckIcon className="size-5" />}
                   </span>
-                  <span aria-hidden className="mt-0.5 flex h-1.5 w-9 gap-px overflow-hidden rounded-full">
+                  <span aria-hidden className="mt-px flex h-1.25 w-7.5 shrink-0 gap-px overflow-hidden rounded-full">
                     {day.categories.map((c) => <span key={c.id} className="flex-1" style={{ background: c.color_hex }} />)}
                   </span>
                   {!!day.paws && <DayPaw paws={day.paws} />}
                 </>
               )}
-              {rest && <span className="grid size-9 place-items-center"><PixelArt art={REST_DAY} bare className="size-6 opacity-55" /></span>}
+              {rest && <span className="grid size-7.5 place-items-center"><PixelArt art={REST_DAY} bare className="size-6 opacity-55" /></span>}
             </button>
           )
         })}
