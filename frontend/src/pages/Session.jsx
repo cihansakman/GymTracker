@@ -252,7 +252,7 @@ function SessionView({ session, apply, reload, loadError }) {
                 open={openId === item.id}
                 cut={cut}
                 next={nextOf(i)}
-                onFocus={() => setOpenId(item.id)}
+                onToggle={() => setOpenId((id) => (id === item.id ? null : item.id))}
                 onAddSet={addSet}
                 onUpdateSet={updateSet}
                 onDeleteSet={deleteSet}

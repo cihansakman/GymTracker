@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { m } from 'framer-motion'
-import { isDone, nextTarget, progressText, setMarks, topText, workingSets } from '../lib/coach'
+import { nextTarget, progressBadge, setMarks, topText, workingSets } from '../lib/coach'
 import { useAction } from '../lib/hooks'
 import { EMPTY_FORM, describeSet, formFromSet, isPerHand, weightStep } from '../lib/sets'
 import { shortDay } from '../lib/stats'
@@ -24,10 +24,10 @@ function firstForm({ exercise, sets }) {
 }
 
 /**
- * One exercise of a session. While `logging`, only the `open` one is large; the others are a single line.
+ * One exercise of a session. While `logging`, at most one is `open`; the others are a single line.
  * Otherwise it is an overview of what was done.
  */
-export default function ExerciseCard({ item, logging, open, cut, next, onFocus, onAddSet, onUpdateSet, onDeleteSet, onRemove, onRecord }) {
+export default function ExerciseCard({ item, logging, open, cut, next, onToggle, onAddSet, onUpdateSet, onDeleteSet, onRemove, onRecord }) {
   const { exercise, sets, previous, best } = item
   const type = exercise.tracking_type
   const perHand = isPerHand(exercise)
@@ -49,20 +49,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
   })
   const remove = useAction(() => onRemove(item))
 
-  const done = isDone(item)
-  const progress = progressText(item)
-
-  if (logging && !open) {
-    const summary = [progress, topText(type, sets)].filter(Boolean).join(' · ')
-    return (
-      <button type="button" onClick={onFocus} aria-expanded={false} className={`flex min-h-13 w-full items-center gap-2.5 rounded-xl border px-3 text-left ${done ? 'border-line bg-oat-deep/60 active:bg-card' : 'border-line bg-card active:bg-oat-deep'}`}>
-        {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-butter"><CheckIcon className="size-4" /></span>}
-        <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
-        <span className="shrink-0 text-[0.95rem] text-soft tabular-nums">{summary}</span>
-        {!summary && <ChevronIcon className="size-5 text-soft" />}
-      </button>
-    )
-  }
+  const { text: progress, done } = progressBadge(item, logging)
 
   const labels = setLabels(sets)
   const marks = setMarks(type, sets, previous, best, { cut })
@@ -74,21 +61,9 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
     setForm(formFromSet({ ...values, is_warmup: false }))
   }
 
-  return (
-    <section className={`rounded-2xl bg-card px-3 pb-1 ${logging ? 'border border-ink/20 shadow-[0_6px_20px_rgb(45_34_48/0.09)]' : 'border border-line'}`}>
-      <header className="flex items-start gap-3 pt-3 pb-2">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[1.2rem] leading-tight">{exercise.name}</h3>
-          <p className="text-sm text-soft">{exerciseMeta(exercise)}{perHand && ' · kg per hand'}</p>
-        </div>
-        {progress && (logging || item.target_sets) && (
-          <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display font-semibold ${done ? 'bg-butter' : 'bg-oat'}`}>
-            {done && <CheckIcon className="size-4" />}{progress}
-          </span>
-        )}
-      </header>
-
-      <div className="space-y-3 pb-1">
+  const body = (
+    <>
+      <div className="space-y-3 px-3 pb-2">
         {sets.length > 0 && (
           <div>
             {previous && (
@@ -163,6 +138,54 @@ export default function ExerciseCard({ item, logging, open, cut, next, onFocus, 
           {sets.length ? `Its ${sets.length === 1 ? 'logged set' : `${sets.length} logged sets`} will be deleted too.` : 'It has no logged sets yet.'}
         </ConfirmSheet>
       )}
+    </>
+  )
+  const badge = progress && (
+    <span className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-display text-base font-semibold ${done ? 'bg-butter' : 'bg-oat'}`}>
+      {done && <CheckIcon className="size-4" />}{progress}
+    </span>
+  )
+  const meta = `${exerciseMeta(exercise)}${perHand ? ' · kg per hand' : ''}`
+
+  // Open or closed, the toggle stays the same element, so it keeps the keyboard focus.
+  if (logging) {
+    return (
+      <section className={open ? 'rounded-2xl border border-ink/20 bg-card shadow-[0_6px_20px_rgb(45_34_48/0.09)]' : `rounded-xl border border-line ${done ? 'bg-oat-deep/60' : 'bg-card'}`}>
+        <h3 className="font-sans font-normal">
+          <button type="button" onClick={onToggle} aria-expanded={open} className={`flex w-full px-3 text-left ${open ? 'items-start gap-2.5 rounded-2xl pt-3 pb-2' : `min-h-13 items-center gap-2.5 rounded-xl ${done ? 'active:bg-card' : 'active:bg-oat-deep'}`}`}>
+            {open ? (
+              <>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[1.2rem] leading-tight font-bold">{exercise.name}</span>
+                  <span className="block text-sm text-soft">{meta}</span>
+                </span>
+                {badge}
+              </>
+            ) : (
+              <>
+                {done && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-butter"><CheckIcon className="size-4" /></span>}
+                <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
+                <span className="shrink-0 text-[0.95rem] text-soft tabular-nums">{[progress, topText(type, sets)].filter(Boolean).join(' · ')}</span>
+              </>
+            )}
+            <ChevronIcon className={`-mr-1 size-5 shrink-0 text-soft ${open ? 'mt-1 rotate-180' : '-ml-1'}`} />
+          </button>
+        </h3>
+        {open && body}
+      </section>
+    )
+  }
+
+  return (
+    <section className="rounded-2xl border border-line bg-card">
+      <header className="flex items-start gap-3 px-3 pt-3 pb-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[1.2rem] leading-tight">{exercise.name}</h3>
+          <p className="text-sm text-soft">{meta}</p>
+        </div>
+        {badge}
+      </header>
+      {body}
     </section>
   )
 }

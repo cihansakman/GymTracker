@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressText, setMarks, topText } from './coach'
+import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressBadge, progressText, setMarks, topText } from './coach'
 import { weightStep } from './sets'
 
 const set = (v) => ({ weight_kg: null, reps: null, duration_s: null, distance_m: null, is_warmup: false, ...v })
@@ -93,6 +93,18 @@ it('sums up an exercise and a session', () => {
   expect(bestSet('weight_reps', sets)).toBe(sets[1])
   expect(progressText({ sets, target_sets: 4 })).toBe('2 of 4 sets')
   expect(progressText({ sets, target_sets: null })).toBe('2 sets')
+})
+
+it('counts an exercise added by hand as done once the session ended', () => {
+  const warmup = lift(40, 10, { is_warmup: true })
+  const sets = [warmup, lift(60, 8), lift(60, 8)]
+  const byHand = { sets, target_sets: null }
+  expect(progressBadge(byHand, true)).toEqual({ text: '2 sets', done: false })
+  expect(progressBadge(byHand, false)).toEqual({ text: '2 of 2 sets', done: true })
+  expect(progressBadge({ sets: [warmup, lift(60, 8)], target_sets: null }, false)).toEqual({ text: '1 of 1 set', done: true })
+  expect(progressBadge({ sets: [warmup], target_sets: null }, false)).toEqual({ text: '', done: false })
+  expect(progressBadge({ sets, target_sets: 3 }, false)).toEqual({ text: '2 of 3 sets', done: false })
+  expect(progressBadge({ sets, target_sets: 2 }, false)).toEqual({ text: '2 of 2 sets', done: true })
 })
 
 it('puts the latest added exercise on top and keeps the plan of a routine', () => {

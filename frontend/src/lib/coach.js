@@ -91,6 +91,13 @@ export function progressText({ sets, target_sets: target }) {
   return n ? countText(n, 'set') : sets.length ? 'warmed up' : ''
 }
 
+/** Progress as shown on a card. Once the session ended, an exercise added by hand is done with the sets it has. */
+export function progressBadge(item, logging) {
+  if (logging || item.target_sets) return { text: progressText(item), done: isDone(item) }
+  const n = workingSets(item.sets).length
+  return { text: n ? `${n} of ${countText(n, 'set')}` : '', done: n > 0 }
+}
+
 /** The one number that sums up an exercise: its top weight, reps, time or distance. */
 export function topText(type, sets) {
   const max = (key) => Math.max(...workingSets(sets).map((s) => s[key] ?? 0))
