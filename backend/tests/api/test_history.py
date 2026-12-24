@@ -89,7 +89,7 @@ async def test_previous_and_best(client, alice, bob, exercises, start):
     await client.post(f"{entry}/sets", json=body, headers=alice.headers)
     for url in (path, "/sessions/active"):
         first, second = (await client.get(url, headers=alice.headers)).json()["exercises"]
-        assert first == added | {"sets": first["sets"], "paws": 5} and len(first["sets"]) == 1
+        assert first == added | {"sets": first["sets"], "paws": 10} and len(first["sets"]) == 1
         assert second == new
 
 

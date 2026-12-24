@@ -37,7 +37,7 @@ export default function EndSummary({ session, cut, onClose }) {
         <Cheer mood={session.mood} />
         <p className="font-display text-2xl font-bold">{records.length ? `${countText(records.length, 'new record')}!` : cheer(sets)}</p>
         <CategoryTags categories={session.categories} className="justify-center" />
-        {paws > 0 && <SessionPaws paws={paws} />}
+        {!!paws && <SessionPaws paws={paws} />}
         {records.length > 0 && (
           <ul className="w-full space-y-1 rounded-2xl bg-butter-pale px-3 py-2 text-left">
             {records.map((r) => (

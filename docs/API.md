@@ -112,7 +112,8 @@ Points for getting stronger, always calculated from the sets. One paw is about 1
 - Set score: `weight * (30 + reps) / 30`, or the weight itself for 1 rep; reps above 12 count half. `bodyweight_reps` adds the body weight of that day (70 kg if unknown), `duration` is `(body weight + weight) * seconds^0.25`. Cardio earns none.
 - The best 3 working sets are compared by rank with the best score at that rank. Gains are averaged over the sets of last time (at most 3); a missing set adds 0, extra sets are ignored.
 - Weight above the heaviest of the 8 weeks counts up to one step (2 kg dumbbells, 2.5 kg otherwise) or 10%, whichever is more.
-- Below 0.25% is 0, otherwise a whole number from 1 to 10 per exercise and session. Never negative.
+- Below 0.25% is 0, otherwise a whole number, at most 10 per exercise and session.
+- More than 5% below that best (about two reps on every set) costs 1 paw per further percent, at most 10. Staying there costs nothing more, and doing better returns what was lost. Nothing is lost while the session runs. Totals can be negative.
 - `sets_mark` is true when there is nothing to compare with. In a cut, matching last time earns 1; each session keeps the phase it was done in.
 
 ```

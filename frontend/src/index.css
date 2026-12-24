@@ -207,3 +207,18 @@ input[type='time'] {
 @keyframes glow { from { opacity: 1; } to { opacity: 0.45; } }
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes skeleton { from { opacity: 1; } to { opacity: 0.45; } }
+
+.day-paw {
+  fill: var(--color-main);
+}
+.day-paw.lost {
+  fill: var(--color-line);
+}
+.day-paw text {
+  fill: #fff;
+  font: 700 12px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.day-paw.lost text {
+  fill: var(--color-soft);
+}

@@ -149,7 +149,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
           {done && <CheckIcon className="size-4" />}{progress}
         </span>
       )}
-      {item.paws > 0 && <PawBadge paws={item.paws} />}
+      {(logging ? item.paws > 0 : !!item.paws) && <PawBadge paws={item.paws} />}
     </span>
   )
   const meta = `${exerciseMeta(exercise)}${perHand ? ' · kg per hand' : ''}`

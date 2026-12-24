@@ -237,7 +237,7 @@ function SessionView({ session, apply, reload, loadError }) {
           )}
           {filling && !timedOut && <p className="rounded-xl bg-butter-pale px-3.5 py-3"><strong>Past workout.</strong> Fill in what you did, no clock is running.</p>}
           <Glance session={session} sets={workingCount(session)} rest={timer.length} onRest={() => setSheet('rest')} onExpired={reload} />
-          {!logging && paws > 0 && <SessionPaws paws={paws} />}
+          {!logging && !!paws && <SessionPaws paws={paws} />}
           {logging && wide && (
             <div className="space-y-3">
               {bar}

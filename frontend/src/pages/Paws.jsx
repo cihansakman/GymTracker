@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { PawBadge, pawText } from '../components/Paws'
+import { PawBadge } from '../components/Paws'
 import { PawIcon } from '../components/icons'
 import { Card, ErrorNote, PageHeader, Skeleton } from '../components/ui'
 import { api, query } from '../lib/api'
@@ -27,7 +27,7 @@ export default function Paws() {
         <Card title={monthName(now.month, undefined)}>
           <p className="flex items-center gap-3">
             <span className="grid size-14 place-items-center rounded-2xl bg-main-pale text-main"><PawIcon className="size-8" /></span>
-            <span><span className="font-display text-4xl leading-none font-bold">{now.paws}</span> <span className="font-display text-xl font-semibold text-soft">{now.paws === 1 ? 'paw' : 'paws'} so far</span></span>
+            <span><span className="font-display text-4xl leading-none font-bold">{String(now.paws).replace('-', '−')}</span> <span className="font-display text-xl font-semibold text-soft">{Math.abs(now.paws) === 1 ? 'paw' : 'paws'} so far</span></span>
           </p>
           {now.exercises.length > 0 ? (
             <ul className="mt-3 divide-y divide-line border-t border-line">
@@ -50,7 +50,7 @@ export default function Paws() {
                 <span>{monthName(m.month)}</span>
                 <span className="flex items-center gap-2">
                   {m.paws > 0 && <span className="h-5 rounded-r-[4px] bg-main/75" style={{ width: `${(m.paws / most) * 80}%` }} />}
-                  <span className="font-display font-semibold tabular-nums">{m.paws}</span>
+                  <span className="font-display font-semibold tabular-nums">{String(m.paws).replace('-', '−')}</span>
                 </span>
               </li>
             ))}
@@ -66,6 +66,7 @@ const EXAMPLES = [
   ['20 kg × 12, 10, 8', '22.5 kg × 10, 8, 8', 9],
   ['20 kg × 10, 10, 10', '20 kg × 11, 11, 11', 3],
   ['Pull-ups 8, 8, 8', 'Pull-ups 9, 9, 9', 3],
+  ['20 kg × 10, 10, 10', '17.5 kg × 10, 10, 10', -8],
 ]
 
 const Part = ({ title, children }) => (
@@ -84,7 +85,7 @@ function HowItWorks() {
           <h3 className="text-[1.05rem]">For example</h3>
           <ul className="mt-1.5 divide-y divide-line rounded-xl bg-oat px-3">
             {EXAMPLES.map(([before, after, paws]) => (
-              <li key={before} className="flex items-center gap-3 py-2">
+              <li key={after} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1 leading-snug"><span className="block text-[0.95rem] text-soft">{before}</span><span className="sr-only">, then </span><span className="block font-semibold">{after}</span></span>
                 <PawBadge paws={paws} />
               </li>
@@ -93,9 +94,10 @@ function HowItWorks() {
         </div>
         <Part title="Kg and reps count together">Both go into an estimate of the most you could lift once. More kg with a few reps less can still be a step up. Reps above 12 count half, and a big jump in kg with only two or three reps earns nothing, so there is no reason to rush the weight.</Part>
         <Part title="Extra sets earn nothing extra">Your three best sets count. Three or four sets at the same kg and reps give the same paws. Doing fewer sets than last time gives fewer, so skipping the tiring ones never pays. Warm-ups are left out.</Part>
-        <Part title="A tired day costs nothing">Paws never go down. Getting back to your level after a weak day earns none either, new ground does. Many good sessions earn no paws, and that is normal: progress gets slower the longer you train.</Part>
+        <Part title="When you lose paws">A little less than your best is normal and costs nothing. Ending clearly below it, more than about two reps on every set, takes some paws away. They show in grey once the session has ended. Staying at that level costs nothing more, and working your way back returns them. So a light week is no loss in the end.</Part>
+        <Part title="No paws is fine too">Many good sessions change nothing. Progress gets slower the longer you train, and holding your level is worth something in itself.</Part>
         <Part title="First time, cutting, no weights">The first time on an exercise, or the first after 8 weeks away, sets your mark. While you are cutting, matching last time earns 1 paw. Pull-ups and other bodyweight exercises include your body weight, and planks count by time. Cardio does not earn paws yet.</Part>
-        <Part title="Every month starts at zero">Your months stay here to look back on. An exercise can earn up to 10 paws per session.</Part>
+        <Part title="Every month starts at zero">Your months stay here to look back on. An exercise can win or lose up to 10 paws per session.</Part>
         <details className="rounded-xl bg-oat px-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Why it works this way</summary>
           <div className="space-y-2 pb-3 text-[0.95rem] leading-relaxed">

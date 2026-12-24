@@ -10,7 +10,7 @@ import { countText, kcalText } from '../lib/stats'
 import Animal from './Animal'
 import Calendar from './Calendar'
 import { BackIcon, NextIcon } from './icons'
-import { PawBadge, pawText } from './Paws'
+import { PawBadge, pawChange, pawText } from './Paws'
 import Plates, { CategoryTags } from './Plates'
 import { ErrorNote, IconButton, Sheet, Skeleton } from './ui'
 
@@ -96,7 +96,7 @@ function DaySession({ summary: s }) {
         <Animal mood={s.mood} className="size-14" />
         <div className="min-w-0 flex-1">
           <CategoryTags categories={s.categories} className="font-semibold" />
-          {s.paws > 0 && <PawBadge paws={s.paws} className="float-right" />}
+          {!!s.paws && <PawBadge paws={s.paws} className="float-right" />}
           <p className="mt-0.5 text-[0.95rem] text-soft">{[formatTime(s.started_at), !s.ended_at && 'still open', moodLabel(s.mood)].filter(Boolean).join(', ')}</p>
           <p className="text-[0.95rem] text-soft">{[data ? countText(workingCount(data), 'working set') : countText(s.set_count, 'set'), data?.calories && `about ${kcalText(data.calories)}`, s.ended_at && formatLength(s)].filter(Boolean).join(', ')}</p>
         </div>
@@ -109,7 +109,7 @@ function DaySession({ summary: s }) {
             const best = bestSet(exercise.tracking_type, sets)
             return (
               <li key={id} className="flex items-baseline justify-between gap-3 py-2">
-                <span className="min-w-0 flex-1 leading-snug">{exercise.name}{paws > 0 && <span className="font-display font-semibold whitespace-nowrap text-main-deep"> +{pawText(paws)}</span>}</span>
+                <span className="min-w-0 flex-1 leading-snug">{exercise.name}{!!paws && <span className={`font-display font-semibold whitespace-nowrap ${paws < 0 ? 'text-soft' : 'text-main-deep'}`}> {pawChange(paws)}</span>}</span>
                 <span className="shrink-0 font-display font-semibold tabular-nums">{best ? describeSet(exercise.tracking_type, best) : 'no sets'}</span>
               </li>
             )

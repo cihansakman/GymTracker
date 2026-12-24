@@ -9,8 +9,11 @@ TODAY = date(2026, 12, 23)
 WEEK_1 = [(20, 12), (20, 10), (20, 8)]
 
 
-def visit(sets, ago=0, kind="weight_reps", cut=False, equipment="barbell", id=1) -> Visit:
-    return Visit(id, 7, "Lift", kind, equipment, TODAY - timedelta(days=ago), cut, sets)
+def visit(
+    sets, ago=0, kind="weight_reps", cut=False, equipment="barbell", id=1, live=False
+) -> Visit:
+    day = TODAY - timedelta(days=ago)
+    return Visit(id, 7, "Lift", kind, equipment, day, cut, live, sets)
 
 
 def paws(now, *earlier, body_weight=75, **values) -> int:
@@ -35,7 +38,12 @@ def paws(now, *earlier, body_weight=75, **values) -> int:
         ([(27.5, 3), (27.5, 2), (27.5, 2)], WEEK_1, 0),  # too few reps for the jump
         ([(10, 22)] * 3, [(10, 20)] * 3, 2),
         ([(8, 12)] * 3, [(6, 12)] * 3, 10),
-        ([(20, 9), (20, 8), (20, 6)], WEEK_1, 0),  # never negative
+        ([(20, 11), (20, 9), (20, 7)], WEEK_1, 0),  # a small dip is free
+        ([(20, 10), (20, 8), (20, 6)], WEEK_1, 0),
+        ([(20, 9), (20, 8), (20, 6)], WEEK_1, -1),
+        ([(17.5, 10)] * 3, [(20, 10)] * 3, -8),
+        ([(17.5, 10)] * 4, [(20, 10)] * 3, -8),
+        ([(10, 10)] * 3, [(20, 10)] * 3, -10),
     ],
 )
 def test_weights(now, before, expected):
@@ -52,10 +60,30 @@ def test_dumbbells_go_up_in_smaller_steps():
     assert rate(visit([(8, 10)], equipment="dumbbell"), [visit([(5, 10)])], 75).paws == 10
 
 
-def test_coming_back_from_a_bad_day_earns_nothing():
-    bad = [(20, 9), (20, 8), (20, 6)]
-    assert paws(WEEK_1, WEEK_1, bad) == 0
-    assert paws([(20, 13), (20, 10), (20, 8)], WEEK_1, bad) == 1
+def test_ups_and_downs_cancel_out():
+    good, bad, middle = [(20, 10)] * 3, [(17.5, 10)] * 3, [(18.5, 10)] * 3
+    assert paws(bad, good) == -8
+    assert paws(bad, good, bad) == 0  # staying low costs nothing more
+    assert paws(good, good, bad) == 8
+    assert paws(middle, good, bad) == 5
+    assert paws(good, good, bad, middle) == 3
+    assert paws([(20, 11)] * 3, good, bad) == 10  # 8 back and 3 new, at most 10
+    assert paws([(20, 11)] * 3, good, [(20, 9)] * 3) == 3
+
+
+def test_lost_paws_do_not_return_by_waiting():
+    history = [
+        visit([(20, 10)], ago=57, id=1),
+        visit([(17.5, 10)], ago=7, id=2),
+        visit([(17.5, 10)], ago=0, id=3),
+    ]
+    results = rate_all(history, [], TODAY - timedelta(days=10))
+    assert [results[id, 7].paws for id in (2, 3)] == [-8, 0]
+
+
+def test_nothing_is_lost_while_the_session_runs():
+    assert paws([(10, 10)], WEEK_1, live=True) == 0
+    assert paws([(22.5, 10), (22.5, 8), (22.5, 8)], WEEK_1, live=True) == 9
 
 
 def test_body_weight_and_time():
@@ -76,6 +104,7 @@ def test_first_time_sets_the_mark():
 def test_cut_rewards_holding():
     assert paws(WEEK_1, WEEK_1, cut=True) == 1
     assert paws([(20, 12), (20, 10), (20, 7)], WEEK_1, cut=True) == 0
+    assert paws([(10, 10)] * 3, [(20, 10)] * 3, [(10, 10)] * 3, cut=True) == 0
     assert paws(WEEK_1[:2], WEEK_1, cut=True) == 0
     assert paws([(20, 11)] * 3, [(20, 10)] * 3, cut=True) == 3
 
@@ -91,7 +120,7 @@ def test_eight_weeks_and_only_from_a_day_on():
         visit([(20, 11)], ago=0, id=3),
     ]
     assert rate_all(history, [], TODAY) == {(3, 7): Result(3, False)}
-    assert rate_all(history, [], TODAY - timedelta(days=80))[2, 7] == Result(0, False)
+    assert rate_all(history, [], TODAY - timedelta(days=80))[2, 7] == Result(-10, False)
     gone = [visit([(20, 10)], ago=57, id=1), visit([(20, 11)], id=2)]
     assert rate_all(gone, [], TODAY) == {(2, 7): Result(0, True)}
 

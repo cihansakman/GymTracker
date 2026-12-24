@@ -101,12 +101,13 @@ async def load_paws(
             Exercise.equipment,
             WorkoutSession.date,
             func.coalesce(WorkoutSession.phase == Phase.cut, False),
+            WorkoutSession.ended_at.is_(None),
             func.coalesce(WorkoutSet.weight_kg, 0),
             amount,
         )
         .where(
             Exercise.tracking_type != TrackingType.distance_duration,
-            WorkoutSession.date.between(start - paws.WINDOW, end),
+            WorkoutSession.date.between(start - 2 * paws.WINDOW, end),
             *filters,
         )
         .order_by(WorkoutSession.started_at, WorkoutSession.id, SessionExercise.exercise_id)
