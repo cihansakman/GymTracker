@@ -77,6 +77,9 @@ export function bestSet(type, sets) {
   return workingSets(sets).reduce((top, s) => (!top || (type === 'weight_reps' ? outranks(type, s, top) : compareSets(type, s, top) > 0) ? s : top), null)
 }
 
+/** The exercises as shown: in the order chosen by hand, or else see latestFirst. */
+export const shownOrder = ({ arranged, exercises }) => (arranged ? exercises : latestFirst(exercises))
+
 /** Exercises added by hand come first, the latest on top. Those of a routine follow in their planned order. */
 export const latestFirst = (exercises) => [...exercises.filter((e) => !e.target_sets).reverse(), ...exercises.filter((e) => e.target_sets)]
 
@@ -109,7 +112,9 @@ export function topText(type, sets) {
 
 /** Which exercise to open first: the one being worked on, or the next one once its target is reached. */
 export function pickFocus(exercises) {
-  const current = exercises.findLast((e) => e.sets.length)
+  // The exercise with the newest set, wherever it was moved to.
+  const newest = (e) => Math.max(...e.sets.map((s) => s.id ?? 0))
+  const current = exercises.filter((e) => e.sets.length).reduce((a, b) => (a && newest(a) > newest(b) ? a : b), null)
   if (!current) return exercises[0]?.id ?? null
   if (!isDone(current)) return current.id
   return (exercises.find((e) => !isDone(e) && !e.sets.length) || current).id

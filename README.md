@@ -11,9 +11,11 @@ A cozy, mobile-first web app for logging gym workouts: exercises, sets, weight a
 - **Exercise library:** a large searchable library where each exercise asks only for the inputs that suit it.
 - **Beat last time:** your previous sets and a small target while you log, with a cheer when you beat them, and an optional rest timer.
 - **Routines:** save a plan such as "Push Day" and start it in two taps.
+- **Change of plan:** swap an exercise for a similar one when a machine is taken, and drag exercises into another order, during the workout or after it.
 - **Past workouts:** log one you forgot.
 - **Dashboard:** weekly goal and streak, monthly totals, estimated calories, muscle balance, recent records, and helpful reminders.
 - **Paws:** points for getting stronger, compared with your own best of the last 8 weeks. Falling clearly behind it costs some, coming back returns them. They show in sessions, on the calendar and per month, with a page that explains them.
+- **Month recap:** training days, moods, paws and records of a month on one page.
 - **Progress:** charts and best sets for every exercise you log.
 - **Body:** measurements with history, and a weight chart with your target.
 - **Profile:** current phase (bulk, cut or maintain), weekly goal and favourite exercises, which come first in every list. Six colour themes, saved per account.

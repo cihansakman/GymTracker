@@ -8,7 +8,14 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.api.deps import DB, CurrentUser, invalid
-from app.models import Exercise, FavoriteExercise, WorkoutCategory
+from app.models import (
+    Exercise,
+    FavoriteExercise,
+    SessionExercise,
+    TrackingType,
+    WorkoutCategory,
+    WorkoutSession,
+)
 from app.schemas.exercises import (
     CategoryOut,
     ExerciseDetailOut,
@@ -27,6 +34,9 @@ CATEGORY_GROUPS = {
     "upper-body": ("upper-body", "chest", "back", "shoulders", "arms"),
     "lower-body": ("lower-body", "legs"),
 }
+
+
+COUNTED_IN_REPS = {TrackingType.weight_reps, TrackingType.bodyweight_reps}
 
 
 def visible_to(user_id: int):
@@ -150,6 +160,51 @@ async def search(db: AsyncSession, user_id: int, text: str, filters: list) -> li
 @router.get("/exercises/{exercise_id}")
 async def get_exercise(exercise_id: PathId, user: CurrentUser, db: DB) -> ExerciseDetailOut:
     return ExerciseDetailOut.of(*await get_visible_exercise(db, exercise_id, user.id))
+
+
+@router.get("/exercises/{exercise_id}/alternatives")
+async def list_alternatives(
+    exercise_id: PathId,
+    user: CurrentUser,
+    db: DB,
+    limit: Annotated[int, Query(ge=1, le=50)] = 12,
+) -> list[ExerciseOut]:
+    """Exercises that can take the place of this one, the closest first."""
+    exercise, _ = await get_visible_exercise(db, exercise_id, user.id)
+    is_known = exists().where(
+        SessionExercise.exercise_id == Exercise.id,
+        SessionExercise.session_id == WorkoutSession.id,
+        WorkoutSession.user_id == user.id,
+    )
+    rows = await db.exec(
+        select(Exercise, is_favorite_of(user.id), is_known).where(
+            visible_to(user.id), Exercise.id != exercise_id
+        )
+    )
+    same = {exercise.tracking_type}
+    if same & COUNTED_IN_REPS:
+        same = COUNTED_IN_REPS
+    ranked = []
+    for other, is_favorite, known in rows:
+        if other.tracking_type in same and (fit := likeness(exercise, other)):
+            # What the user knows wins between similar ones, but never against a much better fit.
+            score = fit + 0.2 * known + 0.1 * is_favorite + 0.2 * other.is_common
+            ranked.append((-score, other.name.lower(), other.id, other, is_favorite))
+    return [ExerciseOut.of(*row[3:]) for row in sorted(ranked)[:limit]]
+
+
+def likeness(a: Exercise, b: Exercise) -> float:
+    """0 to 1: how much two exercises train the same. Without muscles, the category decides."""
+    if not a.primary_muscles or not b.primary_muscles:
+        return 0.5 if a.category_id is not None and a.category_id == b.category_id else 0
+    primary = overlap(a.primary_muscles, b.primary_muscles)
+    return primary and 0.6 * primary + 0.4 * overlap(a.secondary_muscles, b.secondary_muscles)
+
+
+def overlap(a: list[str], b: list[str]) -> float:
+    """The share of muscles two lists have in common, 1 when both are empty."""
+    union = {*a, *b}
+    return len({*a} & {*b}) / len(union) if union else 1
 
 
 @router.put("/exercises/{exercise_id}/favorite", status_code=status.HTTP_204_NO_CONTENT)

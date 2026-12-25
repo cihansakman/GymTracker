@@ -40,6 +40,7 @@ from app.models import (
 )
 from app.schemas.exercises import ExerciseOut
 from app.schemas.sessions import (
+    OrderIn,
     PastSessionIn,
     SessionExerciseIn,
     SessionExerciseOut,
@@ -49,6 +50,7 @@ from app.schemas.sessions import (
     SessionSummaryOut,
     SetIn,
     SetOut,
+    SwapIn,
 )
 from app.schemas.types import PathId
 from app.stats.queries import load_best_sets, load_calories, load_paws, load_previous
@@ -114,6 +116,15 @@ async def get_entry(
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Exercise not found in this session")
     return row
+
+
+async def shift_positions(db: AsyncSession, session_id: int, after: int, by: int) -> None:
+    await db.exec(
+        update(SessionExercise)
+        .where(SessionExercise.session_id == session_id, SessionExercise.position > after)
+        .values(position=SessionExercise.position + by)
+        .execution_options(**NO_SYNC)
+    )
 
 
 async def get_set(db: AsyncSession, entry_id: int, set_id: int) -> WorkoutSet:
@@ -334,7 +345,7 @@ async def list_sessions(
         exercise_count, set_count = counts.get(workout.id, (0, 0))
         summaries.append(
             SessionSummaryOut(
-                **workout.model_dump(exclude={"user_id", "notes"}),
+                **workout.model_dump(exclude={"user_id", "notes", "arranged"}),
                 categories=categories[workout.id],
                 exercise_count=exercise_count,
                 set_count=set_count,
@@ -391,17 +402,75 @@ async def add_exercise(
 ) -> SessionExerciseOut:
     workout = await get_owned(db, session_id, user.id, lock=True)
     exercise, _ = await get_visible_exercise(db, body.exercise_id, user.id)
-    last = await db.exec(
-        select(func.max(SessionExercise.position)).where(SessionExercise.session_id == session_id)
-    )
-    entry = SessionExercise(
-        session_id=session_id, exercise_id=exercise.id, position=(last.one() or 0) + 1
-    )
+    if workout.arranged:
+        # The latest one is shown first, and here positions are what is shown.
+        await shift_positions(db, session_id, after=0, by=1)
+        position = 1
+    else:
+        in_session = SessionExercise.session_id == session_id
+        last = await db.exec(select(func.max(SessionExercise.position)).where(in_session))
+        position = (last.one() or 0) + 1
+    entry = SessionExercise(session_id=session_id, exercise_id=exercise.id, position=position)
     db.add(entry)
     await db.flush()
     [added] = await load_entries(db, workout, SessionExercise.id == entry.id)
     await db.commit()
     return added
+
+
+@router.put("/{session_id}/exercises/order", status_code=status.HTTP_204_NO_CONTENT)
+async def arrange_exercises(session_id: PathId, body: OrderIn, user: CurrentUser, db: DB) -> None:
+    workout = await get_owned(db, session_id, user.id, lock=True)
+    rows = await db.exec(select(SessionExercise).where(SessionExercise.session_id == session_id))
+    entries = {entry.id: entry for entry in rows}
+    if sorted(body.entry_ids) != sorted(entries):
+        raise HTTPException(status.HTTP_409_CONFLICT, "The exercises changed in the meantime")
+    for position, entry_id in enumerate(body.entry_ids, 1):
+        entries[entry_id].position = position
+    workout.arranged = True
+    await db.commit()
+
+
+@router.put("/{session_id}/exercises/{entry_id}")
+async def swap_exercise(
+    session_id: PathId, entry_id: PathId, body: SwapIn, user: CurrentUser, db: DB
+) -> SessionOut:
+    """Puts another exercise in the place of this one.
+
+    With sets already logged, move_sets decides: they were done on the new exercise all along,
+    or they stay, and the new exercise comes right after with the sets still to do.
+    """
+    workout = await get_owned(db, session_id, user.id, lock=True)
+    entry, current = await get_entry(db, session_id, entry_id)
+    exercise, _ = await get_visible_exercise(db, body.exercise_id, user.id)
+    warmups = (
+        await db.exec(
+            select(WorkoutSet.is_warmup).where(WorkoutSet.session_exercise_id == entry_id)
+        )
+    ).all()
+    if exercise.id == current.id:
+        pass  # done already, for example by a request whose answer got lost
+    elif not warmups or body.move_sets:
+        if warmups and exercise.tracking_type != current.tracking_type:
+            raise invalid(("body", "exercise_id"), "These sets do not fit that exercise")
+        entry.exercise_id = exercise.id
+    else:
+        left = None
+        if entry.target_sets is not None:
+            done = max(1, warmups.count(False))
+            left = max(1, entry.target_sets - done)
+            entry.target_sets = done
+        await shift_positions(db, session_id, after=entry.position, by=1)
+        db.add(
+            SessionExercise(
+                session_id=session_id,
+                exercise_id=exercise.id,
+                position=entry.position + 1,
+                target_sets=left,
+            )
+        )
+    await db.commit()
+    return await load_detail(db, workout)
 
 
 @router.delete("/{session_id}/exercises/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -410,12 +479,7 @@ async def remove_exercise(session_id: PathId, entry_id: PathId, user: CurrentUse
     entry, _ = await get_entry(db, session_id, entry_id)
     await db.delete(entry)
     await db.flush()
-    await db.exec(
-        update(SessionExercise)
-        .where(SessionExercise.session_id == session_id, SessionExercise.position > entry.position)
-        .values(position=SessionExercise.position - 1)
-        .execution_options(**NO_SYNC)
-    )
+    await shift_positions(db, session_id, after=entry.position, by=-1)
     await db.commit()
 
 

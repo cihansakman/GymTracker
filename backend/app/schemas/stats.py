@@ -1,6 +1,7 @@
 from datetime import date as Date
 from typing import Literal
 
+from app.models import Mood
 from app.schemas.exercises import CategoryOut, ExerciseOut
 from app.schemas.types import Output
 
@@ -115,6 +116,30 @@ class ExercisePaws(Output):
     exercise_id: int
     name: str
     paws: int
+
+
+class RecapTotals(Output):
+    days: int
+    sessions: int
+    sets: int
+    minutes: int
+    calories: int | None
+    paws: int
+
+
+class MoodDays(Output):
+    mood: Mood
+    days: int
+
+
+class MonthRecap(Output):
+    month: Date  # its first day
+    finished: bool
+    totals: RecapTotals
+    previous: RecapTotals | None  # the month before, or its same days while this one runs
+    moods: list[MoodDays]
+    records: list[RecordOut]
+    exercises: list[ExercisePaws]
 
 
 class MonthPaws(Output):

@@ -1,16 +1,18 @@
 """Statistics routes. Queries aggregate in SQL; the rules are in app.stats."""
 
+import calendar
 from collections import Counter
 from datetime import date as Date
 from datetime import timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import Float, Integer, extract, func
 from sqlalchemy.dialects.postgresql import ARRAY, aggregate_order_by, distinct_on
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.api.deps import DB, CurrentUser, check_near_today
+from app.api.deps import DB, CurrentUser, check_near_today, invalid
 from app.api.exercises import is_favorite_of
 from app.api.sessions import end_overdue_sessions
 from app.models import (
@@ -29,6 +31,8 @@ from app.schemas.stats import (
     ExerciseProgress,
     ExerciseSummary,
     MonthPaws,
+    MonthRecap,
+    MoodDays,
     Overview,
 )
 from app.schemas.types import PathId
@@ -110,8 +114,10 @@ async def load_categories(
     return rows.all()
 
 
-async def load_lifts(db: AsyncSession, user_id: int, today: Date) -> list[rules.Lift]:
-    """The recent sessions' best lifts with the best before each, newest first."""
+async def load_lifts(
+    db: AsyncSession, user_id: int, today: Date, days: int = rules.PLATEAU_DAYS
+) -> list[rules.Lift]:
+    """The best lifts of the sessions of the last days with the best before each, newest first."""
     best = (
         working_sets(
             user_id,
@@ -148,7 +154,7 @@ async def load_lifts(db: AsyncSession, user_id: int, today: Date) -> list[rules.
             lifts.c.previous,
             lifts.c.equipment,
         )
-        .where(lifts.c.date > today - timedelta(days=rules.PLATEAU_DAYS))
+        .where(lifts.c.date > today - timedelta(days=days))
         .order_by(lifts.c.date.desc(), lifts.c.started_at.desc(), lifts.c.name, lifts.c.exercise_id)
     )
     return [rules.Lift(*row) for row in rows]
@@ -225,13 +231,69 @@ async def get_paws(today: Date, user: CurrentUser, db: DB) -> list[MonthPaws]:
         MonthPaws(
             month=month,
             paws=paws.total(),
-            exercises=[
-                ExercisePaws(exercise_id=id, name=names[id], paws=count)
-                for id, count in sorted(paws.items(), key=lambda item: (-item[1], names[item[0]]))
-                if count
-            ],
+            exercises=rank_paws(paws, names),
         )
         for month, paws in totals.items()
+    ]
+
+
+@router.get("/recap")
+async def get_recap(
+    today: Date,
+    month: Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")],
+    user: CurrentUser,
+    db: DB,
+) -> MonthRecap:
+    """One month at a glance, also while it is still running."""
+    check_near_today(today, ("query", "today"))
+    year, number = (int(part) for part in month.split("-"))
+    if not 2000 <= year <= today.year or (year, number) > (today.year, today.month):
+        raise invalid(("query", "month"), "Must be a month up to this one")
+    start = Date(year, number, 1)
+    length = calendar.monthrange(year, number)[1]
+    finished = start.replace(day=length) < today
+    end = start.replace(day=length) if finished else today
+    before_start, before_end = rules.previous_month(end)
+    if finished:
+        before_end = start - timedelta(days=1)
+
+    days = await load_days(db, user.id, end)
+    previous = rules.recap_totals(days, before_start, before_end)
+    moods: dict[Date, str] = {}
+    rows = await db.exec(
+        select(WorkoutSession.date, WorkoutSession.mood)
+        .where(
+            WorkoutSession.user_id == user.id,
+            WorkoutSession.date.between(start, end),
+            WorkoutSession.mood.is_not(None),
+        )
+        .order_by(WorkoutSession.started_at)
+    )
+    for day, mood in rows:
+        moods[day] = mood  # as in the calendar, the last session of a day decides
+    names, earned = {}, Counter()
+    for visit, result in await load_paws(db, user.id, start, end):
+        names[visit.exercise_id] = visit.name
+        earned[visit.exercise_id] += result.paws
+    return MonthRecap(
+        month=start,
+        finished=finished,
+        totals=rules.recap_totals(days, start, end),
+        previous=previous if previous.sessions else None,
+        moods=[
+            MoodDays(mood=mood, days=count) for mood, count in Counter(moods.values()).most_common()
+        ],
+        records=rules.month_records(await load_lifts(db, user.id, end, length), start, end),
+        exercises=rank_paws(earned, names),
+    )
+
+
+def rank_paws(paws: Counter, names: dict[int, str]) -> list[ExercisePaws]:
+    """Most paws first, without the exercises that earned none."""
+    return [
+        ExercisePaws(exercise_id=id, name=names[id], paws=count)
+        for id, count in sorted(paws.items(), key=lambda item: (-item[1], names[item[0]]))
+        if count
     ]
 
 

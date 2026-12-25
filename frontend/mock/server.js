@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { buildHistory } from './history.js'
 import { pawsOf, totalPaws } from './paws.js'
-import { beforeSession, caloriesOf, exerciseHistory, loggedExercises, overview } from './stats.js'
+import { beforeSession, caloriesOf, exerciseHistory, loggedExercises, overview, recap } from './stats.js'
 
 const seed = JSON.parse(readFileSync(new URL('../../backend/app/seed/exercises.json', import.meta.url)))
 const TWO_HOURS = 2 * 3600 * 1000
@@ -73,8 +73,9 @@ const showSession = ({ owner, ...s }) => {
   const show = showExerciseTo(users.find((u) => u.id === owner))
   const history = beforeSession(sessions.filter((x) => x.owner === owner), s)
   const rated = pawsFor(owner).get(s.id)
-  return { ...s, calories: caloriesOf(s, measurements.filter((m) => m.owner === owner)), exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id), paws: rated.get(x.exercise.id)?.paws ?? 0, sets_mark: rated.get(x.exercise.id)?.sets_mark ?? false })) }
+  return { arranged: false, ...s, calories: caloriesOf(s, measurements.filter((m) => m.owner === owner)), exercises: s.exercises.map((x) => ({ target_sets: null, ...x, exercise: show(x.exercise), ...history(x.exercise.id), paws: rated.get(x.exercise.id)?.paws ?? 0, sets_mark: rated.get(x.exercise.id)?.sets_mark ?? false })) }
 }
+const renumber = (s) => s.exercises.forEach((e, i) => (e.position = i + 1))
 const pawsFor = (owner) => {
   const user = users.find((u) => u.id === owner)
   return pawsOf(sessions.filter((s) => s.owner === owner), measurements.filter((m) => m.owner === owner), (s) => user.phase === 'cut' && s.date >= user.phase_started_on)
@@ -209,6 +210,12 @@ const routes = [
     }
     return [...months].slice(0, 12).map(([m, list]) => ({ month: `${m}-01`, paws: totalPaws(list), exercises: [...list.values()].sort((a, b) => b.paws - a.paws) }))
   }],
+  ['GET', '/stats/recap', ({ user, q, mine }) => {
+    const [today, month] = [q.get('today'), q.get('month')]
+    need(/^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= today.slice(0, 7), 422, 'month: Must be a month up to this one')
+    const rated = pawsFor(user.id)
+    return recap({ sessions: mine(), measurements: measurements.filter((m) => m.owner === user.id), today, month, rated: (s) => rated.get(s.id) })
+  }],
   ['GET', '/stats/exercises', ({ mine, showExercise }) => loggedExercises(mine(), showExercise)],
   ['GET', '/stats/exercises/:id', ({ mine, p, showExercise }) => need(exerciseHistory(mine(), p.id, showExercise), 404, 'Not logged yet')],
   ['PUT', '/exercises/:id/favorite', ({ user, p }) => {
@@ -253,6 +260,20 @@ const routes = [
     exercises.push(e)
     return [201, showExercise(e)]
   }],
+  ['GET', '/exercises/:id/alternatives', ({ p, q, user, showExercise }) => {
+    const of = need(exercises.find((e) => e.id === p.id), 404, 'Exercise not found')
+    const inReps = (e) => ['weight_reps', 'bodyweight_reps'].includes(e.tracking_type)
+    const overlap = (a, b) => (a.length + b.length ? a.filter((x) => b.includes(x)).length / new Set([...a, ...b]).size : 1)
+    const score = (e) => {
+      const primary = overlap(of.primary_muscles, e.primary_muscles)
+      return primary && 0.6 * primary + 0.4 * overlap(of.secondary_muscles, e.secondary_muscles) + 0.2 * e.is_common + 0.1 * user.favorites.has(e.id)
+    }
+    return exercises
+      .filter((e) => e !== of && (e.owner === null || e.owner === user.id) && (e.tracking_type === of.tracking_type || (inReps(e) && inReps(of))) && score(e))
+      .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name))
+      .slice(0, Number(q.get('limit') || 12))
+      .map(showExercise)
+  }],
   ['GET', '/exercises/:id', ({ p, showExercise }) => {
     const { instructions, ...e } = need(exercises.find((x) => x.id === p.id), 404, 'Exercise not found')
     return { ...showExercise(e), instructions }
@@ -284,7 +305,7 @@ const routes = [
   ['GET', '/sessions', ({ q, mine, user }, rated = pawsFor(user.id)) => mine()
     .filter((s) => s.date >= q.get('from') && s.date <= q.get('to'))
     .sort((a, b) => a.date.localeCompare(b.date) || a.started_at.localeCompare(b.started_at))
-    .map(({ exercises: list, notes, auto_end_at, owner, ...s }) => ({ ...s, exercise_count: list.length, set_count: list.reduce((n, e) => n + e.sets.length, 0), paws: totalPaws(rated.get(s.id)) }))],
+    .map(({ exercises: list, notes, auto_end_at, owner, arranged, ...s }) => ({ ...s, exercise_count: list.length, set_count: list.reduce((n, e) => n + e.sets.length, 0), paws: totalPaws(rated.get(s.id)) }))],
   ['GET', '/sessions/:id', ({ s }) => showSession(s)],
   ['PATCH', '/sessions/:id', ({ s, body }) => {
     if (body.category_ids) s.categories = categories.filter((c) => body.category_ids.includes(c.id))
@@ -303,12 +324,35 @@ const routes = [
   ['POST', '/sessions/:id/exercises', ({ s, body }) => {
     const exercise = need(exercises.find((e) => e.id === body.exercise_id), 404, 'Exercise not found')
     const se = { id: id(), position: s.exercises.length + 1, target_sets: null, exercise, sets: [] }
-    s.exercises.push(se)
+    if (s.arranged) s.exercises.unshift(se)
+    else s.exercises.push(se)
+    renumber(s)
     return [201, showItem(s, se)]
+  }],
+  ['PUT', '/sessions/:id/exercises/order', ({ s, body }) => {
+    need([...body.entry_ids].sort().join() === s.exercises.map((e) => e.id).sort().join(), 409, 'The exercises changed in the meantime')
+    s.exercises = body.entry_ids.map((x) => s.exercises.find((e) => e.id === x))
+    s.arranged = true
+    renumber(s)
+    return [204]
+  }],
+  ['PUT', '/sessions/:id/exercises/:se', ({ s, se, body }) => {
+    const exercise = need(exercises.find((e) => e.id === body.exercise_id), 404, 'Exercise not found')
+    if (exercise === se.exercise) return showSession(s)
+    if (!se.sets.length || body.move_sets) {
+      need(!se.sets.length || exercise.tracking_type === se.exercise.tracking_type, 422, 'exercise id: These sets do not fit that exercise')
+      se.exercise = exercise
+    } else {
+      const done = Math.max(1, se.sets.filter((x) => !x.is_warmup).length)
+      s.exercises.splice(s.exercises.indexOf(se) + 1, 0, { id: id(), target_sets: se.target_sets && Math.max(1, se.target_sets - done), exercise, sets: [] })
+      if (se.target_sets) se.target_sets = done
+      renumber(s)
+    }
+    return showSession(s)
   }],
   ['DELETE', '/sessions/:id/exercises/:se', ({ s, se }) => {
     s.exercises = s.exercises.filter((e) => e !== se)
-    s.exercises.forEach((e, i) => (e.position = i + 1))
+    renumber(s)
     return [204]
   }],
   ['POST', '/sessions/:id/exercises/:se/sets', ({ se, body }) => {

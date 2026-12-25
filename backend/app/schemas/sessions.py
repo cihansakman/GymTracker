@@ -43,6 +43,17 @@ class SessionExerciseIn(Input):
     exercise_id: Id
 
 
+class OrderIn(Input):
+    entry_ids: Annotated[list[Id], Field(min_length=1, max_length=200)]
+
+
+class SwapIn(Input):
+    """What happens with sets that are already logged is up to move_sets, see swap_exercise."""
+
+    exercise_id: Id
+    move_sets: bool = False
+
+
 class SetIn(Input):
     """Bounds only; which fields are allowed depends on the exercise's tracking type."""
 
@@ -92,6 +103,7 @@ class SessionBase(Output):
 
 class SessionOut(SessionBase):
     auto_end_at: datetime
+    arranged: bool
     calories: int | None
     notes: str | None
     exercises: list[SessionExerciseOut]

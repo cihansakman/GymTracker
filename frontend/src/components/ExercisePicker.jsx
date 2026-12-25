@@ -13,9 +13,9 @@ const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'ket
 
 /**
  * `onAdd(exercise)` adds it and rejects when that fails. With `added` ids the sheet stays open to pick
- * several, and a second tap calls `onRemove(exercise)`.
+ * several, and a second tap calls `onRemove(exercise)`. `title` and `failed` are for other uses than adding.
  */
-export default function ExercisePicker({ chosen, added, onAdd, onRemove, onClose }) {
+export default function ExercisePicker({ chosen, added, title = 'Add exercise', failed = 'Not added', onAdd, onRemove, onClose }) {
   const { categories } = useGym()
   const [creating, setCreating] = useState(null)
   const [adding, setAdding] = useState(null)
@@ -25,11 +25,11 @@ export default function ExercisePicker({ chosen, added, onAdd, onRemove, onClose
   })
 
   return (
-    <Sheet title="Add exercise" full onClose={onClose}>
+    <Sheet title={title} full onClose={onClose}>
       <ExerciseBrowser
         hint
         initialCategory={chosen.length === 1 ? chosen[0].id : null}
-        note={<ErrorNote>{add.error && `Not added. ${add.error}`}</ErrorNote>}
+        note={<ErrorNote>{add.error && `${failed}. ${add.error}`}</ErrorNote>}
         lead={(e, content) => (
           <button type="button" disabled={add.busy} aria-pressed={added?.has(e.id)} aria-label={`Add ${e.name}`} onClick={() => add.run(e)} className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 text-left active:bg-oat-deep">
             <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${added?.has(e.id) ? 'bg-main text-white' : 'bg-oat-deep'}`}>

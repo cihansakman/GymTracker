@@ -5,7 +5,16 @@ from datetime import date as Date
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Column, DateTime, Index, Numeric, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    Index,
+    Numeric,
+    UniqueConstraint,
+    false,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -190,6 +199,8 @@ class WorkoutSession(SQLModel, table=True):
     phase: str | None = Field(default=None, max_length=20)  # the user's phase on that day
     started_at: datetime = Field(default_factory=utcnow, sa_column=_timestamp())
     ended_at: datetime | None = Field(default=None, sa_column=_timestamp(nullable=True))
+    # Once the user moved an exercise, positions are the order to show. Before, that is up to the app.
+    arranged: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
     notes: str | None = Field(default=None, max_length=2000)
 
 

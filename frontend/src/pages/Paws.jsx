@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PawBadge } from '../components/Paws'
-import { PawIcon } from '../components/icons'
+import { NextIcon, PawIcon } from '../components/icons'
 import { Card, ErrorNote, PageHeader, Skeleton } from '../components/ui'
 import { api, query } from '../lib/api'
 import { localDate, parseDate } from '../lib/dates'
@@ -15,12 +15,14 @@ export default function Paws() {
   const { data: months, error, reload } = useLoad(() => api.get(`/stats/paws?${query({ today })}`), [today])
   useOnVisible(reload)
   useEffect(hidePawsIntro, [])
+  const navigate = useNavigate()
+  const back = useLocation().key === 'default' ? undefined : () => navigate(-1)
   const [now, ...past] = months ?? []
   const most = Math.max(1, ...(months ?? []).map((m) => m.paws))
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title="Paws" back="/" />
+      <PageHeader title="Paws" back="/" onBack={back} />
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!months && !error && <Skeleton className="h-48" />}
       {now && (
@@ -44,14 +46,17 @@ export default function Paws() {
       )}
       {past.length > 0 && (
         <Card title="Past months">
-          <ul className="space-y-2.5">
+          <ul className="-my-1.5">
             {past.map((m) => (
-              <li key={m.month} className="grid grid-cols-[8.5rem_1fr] items-center gap-2 text-[0.95rem]">
-                <span>{monthName(m.month)}</span>
-                <span className="flex items-center gap-2">
-                  {m.paws > 0 && <span className="h-5 rounded-r-[4px] bg-main/75" style={{ width: `${(m.paws / most) * 80}%` }} />}
-                  <span className="font-display font-semibold tabular-nums">{String(m.paws).replace('-', '−')}</span>
-                </span>
+              <li key={m.month}>
+                <Link to={`/recap/${m.month.slice(0, 7)}`} className="grid min-h-11 grid-cols-[8.5rem_1fr_auto] items-center gap-2 text-[0.95rem]">
+                  <span>{monthName(m.month)}</span>
+                  <span className="flex items-center gap-2">
+                    {m.paws > 0 && <span className="h-5 rounded-r-[4px] bg-main/75" style={{ width: `${(m.paws / most) * 80}%` }} />}
+                    <span className="font-display font-semibold tabular-nums">{String(m.paws).replace('-', '−')}</span>
+                  </span>
+                  <NextIcon className="size-4 text-soft" />
+                </Link>
               </li>
             ))}
           </ul>

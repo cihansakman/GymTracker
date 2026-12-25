@@ -1,5 +1,5 @@
 import Animal from '../components/Animal'
-import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PawsCard, PawsIntro, PhasePrompt, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
+import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PawsCard, PawsIntro, PhasePrompt, RecapCard, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
 import MonthCalendar from '../components/MonthCalendar'
 import HomeSkeleton from '../components/HomeSkeleton'
 import { ErrorNote } from '../components/ui'
@@ -28,7 +28,7 @@ export default function Home() {
       api.get(`/stats/overview?${query({ today })}`),
       api.get(`/sessions?${query({ from: daysBack(60), to: today })}`),
     ])
-    return { stats, mood: recent.findLast((s) => s.mood)?.mood }
+    return { stats, recent, mood: recent.findLast((s) => s.mood)?.mood }
   }, [today])
   useOnVisible(reload)
 
@@ -70,6 +70,7 @@ export default function Home() {
 
       {stats && categories && !empty && (
         <>
+          <RecapCard sessions={data.recent} />
           <PawsIntro />
           <Insights insights={stats.insights} active={active} />
           {!user.phase && <PhasePrompt />}

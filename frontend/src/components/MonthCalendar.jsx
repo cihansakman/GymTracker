@@ -47,14 +47,15 @@ export default function MonthCalendar({ categories }) {
   }
   const paws = sessions.reduce((n, s) => n + s.paws, 0)
   const trained = Object.keys(days).length
+  const Head = trained ? Link : 'div'
 
   return (
     <section className="panel p-2">
       <header className="flex items-center pt-1 pl-2">
-        <div className="min-w-0 flex-1">
+        <Head className="min-w-0 flex-1" {...(trained && { to: `/recap/${monthRange(year, month).from.slice(0, 7)}` })}>
           <h2 className="text-[1.2rem] leading-tight">{formatMonth(year, month)} <span className="font-medium text-soft">{year}</span></h2>
-          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? (error ? '' : 'Loading') : trained ? `${countText(trained, 'day')} trained${paws ? `, ${pawText(paws)}` : ''}` : 'No sessions this month'}</p>
-        </div>
+          <p aria-live="polite" className="min-h-5 text-sm text-soft">{!ready ? (error ? '' : 'Loading') : trained ? `${countText(trained, 'day')} trained${paws ? `, ${pawText(paws)}` : ''}` : 'No sessions this month'}{trained > 0 && <span className="font-semibold whitespace-nowrap text-ink"> · Recap<NextIcon className="inline size-3.5 align-[-0.15em]" /></span>}</p>
+        </Head>
         <IconButton label="Previous month" onClick={() => move(-1)}><BackIcon /></IconButton>
         <IconButton label="Next month" disabled={isCurrent} onClick={() => move(1)}><NextIcon /></IconButton>
       </header>

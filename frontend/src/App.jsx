@@ -14,6 +14,7 @@ import PastWorkout from './pages/PastWorkout'
 import Paws from './pages/Paws'
 import Profile from './pages/Profile'
 import Progress from './pages/Progress'
+import Recap from './pages/Recap'
 import RoutineEditor from './pages/RoutineEditor'
 import Routines from './pages/Routines'
 import Session from './pages/Session'
@@ -86,6 +87,7 @@ function AppRoutes() {
               <Route path="/" element={<Home />} />
               <Route path="/progress/:id?" element={<Progress />} />
               <Route path="/paws" element={<Paws />} />
+              <Route path="/recap/:month" element={<Recap />} />
               <Route path="/body" element={<Body />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/favourites" element={<Favourites />} />

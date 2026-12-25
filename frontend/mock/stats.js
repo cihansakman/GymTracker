@@ -89,6 +89,50 @@ export function exerciseHistory(sessions, exerciseId, show) {
   }
 }
 
+/** Per lift every session that beat all earlier ones, oldest first. */
+const recordsOf = (all) => all.filter((l) => l.exercise.tracking_type === 'weight_reps').flatMap((log) => {
+  let best = null
+  return log.days.flatMap((d) => {
+    const top = d.list.filter((s) => e1rm(s)).sort((a, b) => e1rm(b) - e1rm(a))[0]
+    if (!top) return []
+    const before = best
+    best = Math.max(best ?? 0, e1rm(top))
+    if (before === null || e1rm(top) <= before + 0.05) return []
+    return [{ exercise_id: log.exercise.id, name: log.exercise.name, weight_kg: top.weight_kg, reps: top.reps, e1rm_kg: round(e1rm(top)), previous_e1rm_kg: round(before), date: d.date, session_id: d.session_id }]
+  })
+})
+
+export function recap({ sessions, measurements, today, month, rated }) {
+  const start = `${month}-01`
+  const last = add(`${add(start, 31).slice(0, 7)}-01`, -1)
+  const finished = last < today
+  const end = finished ? last : today
+  const beforeLast = add(start, -1)
+  const sameDay = `${beforeLast.slice(0, 8)}${end.slice(8)}`
+  const inRange = (from, to) => sessions.filter((s) => s.date >= from && s.date <= to).sort((a, b) => a.started_at.localeCompare(b.started_at))
+  const pawsIn = (s) => sum([...rated(s).values()], (r) => r.paws)
+  const totals = (list) => ({
+    days: new Set(list.map((s) => s.date)).size, sessions: list.length, sets: sum(list, setsOf), minutes: Math.round(sum(list, minutesOf)),
+    calories: sum(list, (s) => caloriesOf(s, measurements)) || null, paws: sum(list, pawsIn),
+  })
+  const list = inRange(start, end)
+  const previous = inRange(`${beforeLast.slice(0, 8)}01`, finished || sameDay > beforeLast ? beforeLast : sameDay)
+
+  const moods = Object.fromEntries(list.filter((s) => s.mood).map((s) => [s.date, s.mood]))
+  const counts = {}
+  for (const mood of Object.values(moods)) counts[mood] = (counts[mood] ?? 0) + 1
+  const exercises = new Map()
+  for (const s of list) for (const [exercise_id, r] of rated(s)) exercises.set(exercise_id, { exercise_id, name: r.name, paws: r.paws + (exercises.get(exercise_id)?.paws ?? 0) })
+  const records = new Map()
+  for (const r of recordsOf(logs(sessions)).filter((x) => x.date >= start && x.date <= end)) records.set(r.exercise_id, { ...r, previous_e1rm_kg: records.get(r.exercise_id)?.previous_e1rm_kg ?? r.previous_e1rm_kg })
+  return {
+    month: start, finished, totals: totals(list), previous: previous.length ? totals(previous) : null,
+    moods: Object.entries(counts).map(([mood, days]) => ({ mood, days })).sort((a, b) => b.days - a.days),
+    records: [...records.values()].sort((a, b) => b.e1rm_kg / b.previous_e1rm_kg - a.e1rm_kg / a.previous_e1rm_kg),
+    exercises: [...exercises.values()].filter((e) => e.paws).sort((a, b) => b.paws - a.paws),
+  }
+}
+
 export function overview({ sessions, measurements, categories, user, today, paws }) {
   const burned = (list) => sum(list, (s) => caloriesOf(s, measurements)) || null
   const inRange = (from, to) => sessions.filter((s) => s.date >= from && s.date <= to)
@@ -111,17 +155,7 @@ export function overview({ sessions, measurements, categories, user, today, paws
   }
 
   const all = logs(sessions)
-  const records = all.filter((l) => l.exercise.tracking_type === 'weight_reps').flatMap((log) => {
-    let best = null
-    return log.days.flatMap((d) => {
-      const top = d.list.filter((s) => e1rm(s)).sort((a, b) => e1rm(b) - e1rm(a))[0]
-      if (!top) return []
-      const before = best
-      best = Math.max(best ?? 0, e1rm(top))
-      if (before === null || e1rm(top) <= before + 0.05) return []
-      return [{ exercise_id: log.exercise.id, name: log.exercise.name, weight_kg: top.weight_kg, reps: top.reps, e1rm_kg: round(e1rm(top)), previous_e1rm_kg: round(before), date: d.date, session_id: d.session_id }]
-    })
-  }).filter((r) => between(r.date, today) < 30).sort((a, b) => b.date.localeCompare(a.date))
+  const records = recordsOf(all).filter((r) => between(r.date, today) < 30).sort((a, b) => b.date.localeCompare(a.date))
 
   const weights = measurements.filter((m) => m.weight_kg != null).sort((a, b) => b.date.localeCompare(a.date))
   const against = (days, min) => weights.slice(1).filter((m) => between(m.date, weights[0].date) >= min)

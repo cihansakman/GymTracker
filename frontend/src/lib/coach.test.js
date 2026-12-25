@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressBadge, progressText, setMarks, topText } from './coach'
+import { bestSet, compareSets, latestFirst, nextTarget, pickFocus, progressBadge, progressText, setMarks, shownOrder, topText } from './coach'
 import { weightStep } from './sets'
 
 const set = (v) => ({ weight_kg: null, reps: null, duration_s: null, distance_m: null, is_warmup: false, ...v })
@@ -110,6 +110,8 @@ it('counts an exercise added by hand as done once the session ended', () => {
 it('puts the latest added exercise on top and keeps the plan of a routine', () => {
   const list = [{ id: 1, target_sets: 4 }, { id: 2, target_sets: 3 }, { id: 3, target_sets: null }, { id: 4, target_sets: null }]
   expect(latestFirst(list).map((e) => e.id)).toEqual([4, 3, 1, 2])
+  expect(shownOrder({ arranged: false, exercises: list }).map((e) => e.id)).toEqual([4, 3, 1, 2])
+  expect(shownOrder({ arranged: true, exercises: list })).toBe(list)
 })
 
 it('opens the exercise being worked on', () => {
@@ -120,4 +122,6 @@ it('opens the exercise being worked on', () => {
   expect(pickFocus([item(1, 3, 3), item(2, 0, 3)])).toBe(2)
   expect(pickFocus([item(1, 3), item(2, 0)])).toBe(1)
   expect(pickFocus([item(1, 3, 3)])).toBe(1)
+  // After moving exercises, the newest set tells
+  expect(pickFocus([{ id: 1, sets: [{ id: 9 }] }, { id: 2, sets: [{ id: 7 }, { id: 8 }] }])).toBe(1)
 })

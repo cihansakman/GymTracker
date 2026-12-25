@@ -11,7 +11,14 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import NamedTuple
 
-from app.schemas.stats import BodyChange, MonthTotals, RecordOut, WeekProgress, WeekTotals
+from app.schemas.stats import (
+    BodyChange,
+    MonthTotals,
+    RecapTotals,
+    RecordOut,
+    WeekProgress,
+    WeekTotals,
+)
 
 WEEK = timedelta(days=7)
 WEEKS_SHOWN = 8
@@ -152,6 +159,37 @@ def find_records(lifts: Sequence[Lift], today: Date) -> list[RecordOut]:
         and lift.previous_e1rm_kg is not None
         and lift.e1rm_kg > lift.previous_e1rm_kg
     ][:RECORDS_SHOWN]
+
+
+def recap_totals(days: Sequence[Day], start: Date, end: Date) -> RecapTotals:
+    """Everything from start to end, both included."""
+    found = [day for day in days if start <= day.date <= end]
+    return RecapTotals(
+        days=len(found),
+        sessions=sum(day.sessions for day in found),
+        sets=sum(day.sets for day in found),
+        minutes=round(sum(day.minutes for day in found)),
+        calories=sum(day.calories for day in found) or None,
+        paws=sum(day.paws for day in found),
+    )
+
+
+def month_records(lifts: Sequence[Lift], start: Date, end: Date) -> list[RecordOut]:
+    """Per exercise the best lift of the month, if it beat everything before that month.
+
+    Expects newest first. The biggest step comes first.
+    """
+    best: dict[int, RecordOut] = {}
+    for lift in reversed(lifts):
+        if not start <= lift.date <= end or None in (lift.e1rm_kg, lift.previous_e1rm_kg):
+            continue
+        if lift.e1rm_kg > lift.previous_e1rm_kg:
+            record = RecordOut(**lift._asdict())
+            if lift.exercise_id in best:
+                record.previous_e1rm_kg = best[lift.exercise_id].previous_e1rm_kg
+            best[lift.exercise_id] = record
+    step = lambda record: record.e1rm_kg / record.previous_e1rm_kg if record.previous_e1rm_kg else 1
+    return sorted(best.values(), key=lambda record: (-step(record), record.name))
 
 
 def find_plateau(lifts: Sequence[Lift], today: Date) -> Lift | None:

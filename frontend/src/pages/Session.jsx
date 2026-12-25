@@ -6,7 +6,8 @@ import EndSummary from '../components/EndSummary'
 import ExerciseCard from '../components/ExerciseCard'
 import ExercisePicker from '../components/ExercisePicker'
 import Glance from '../components/Glance'
-import { PencilIcon, PlusIcon } from '../components/icons'
+import OrderSheet from '../components/OrderSheet'
+import { PencilIcon, PlusIcon, SortIcon } from '../components/icons'
 import { SessionPaws } from '../components/Paws'
 import { CategoryPicker, MoodPicker } from '../components/Pickers'
 import { CategoryTags } from '../components/Plates'
@@ -15,7 +16,7 @@ import { RestBar, RestSettings, useRest } from '../components/RestTimer'
 import { Button, ConfirmSheet, ErrorNote, Loading, PageHeader, Sheet } from '../components/ui'
 import { moodLabel } from '../lib/animals'
 import { api } from '../lib/api'
-import { isDone, latestFirst, pickFocus, workingCount } from '../lib/coach'
+import { isDone, pickFocus, progressText, shownOrder, workingCount } from '../lib/coach'
 import { formatDay, formatTime, wasAutoEnded } from '../lib/dates'
 import { useAction, useMedia, useOnVisible } from '../lib/hooks'
 import { sessionPaws } from '../lib/paws'
@@ -79,7 +80,7 @@ function SessionView({ session, apply, reload, loadError }) {
   const live = !session.ended_at
   const base = `/sessions/${session.id}`
   const [openId, setOpenId] = useState(() => pickFocus(session.exercises))
-  const [sheet, setSheet] = useState(null) // add | edit | end | delete | done
+  const [sheet, setSheet] = useState(null) // add | order | edit | end | delete | done
   const [timedOut, setTimedOut] = useState(false)
   const [record, setRecord] = useState(null)
   const focused = useRef(null)
@@ -169,13 +170,40 @@ function SessionView({ session, apply, reload, loadError }) {
   const addExercise = async (exercise) => {
     try {
       const item = await api.post(`${base}/exercises`, { exercise_id: exercise.id })
-      apply((s) => ({ ...s, exercises: withItem(s.exercises, item) }))
+      apply((s) => ({ ...s, exercises: withItem(s.exercises, item, s.arranged) }))
       setOpenId(item.id)
       setSheet(null)
     } catch (e) {
       if (e.status === 409) reload()
       throw e
     }
+  }
+  const swapExercise = async (item, exercise, moveSets) => {
+    if (exercise.id === item.exercise.id) throw new Error('That is the exercise you have now.')
+    const known = new Set(session.exercises.map((e) => e.id))
+    const show = (fresh) => {
+      apply(fresh)
+      setOpenId(fresh.exercises.find((e) => !known.has(e.id))?.id ?? item.id)
+    }
+    try {
+      show(await api.put(`${base}/exercises/${item.id}`, { exercise_id: exercise.id, move_sets: moveSets }))
+    } catch (e) {
+      if (!e.uncertain) throw e
+      // Without an answer it may still have worked, and a second try would add the exercise twice.
+      const fresh = await api.get(base).catch(() => Promise.reject(e))
+      if (!fresh.exercises.some((x) => x.exercise.id === exercise.id && (x.id === item.id || !known.has(x.id)))) throw e
+      show(fresh)
+    }
+  }
+  const saveOrder = async (ids) => {
+    try {
+      await api.put(`${base}/exercises/order`, { entry_ids: ids })
+    } catch (e) {
+      if (e.status === 409) reload()
+      throw e
+    }
+    apply((s) => ({ ...s, arranged: true, exercises: ids.map((id, i) => ({ ...s.exercises.find((e) => e.id === id), position: i + 1 })) }))
+    setSheet(null)
   }
   // Bring the exercise in focus fully into view, between the bars.
   useEffect(() => {
@@ -196,7 +224,7 @@ function SessionView({ session, apply, reload, loadError }) {
   const setCount = session.exercises.reduce((n, e) => n + e.sets.length, 0)
   const paws = sessionPaws(session)
   const clearRecord = useCallback(() => setRecord(null), [])
-  const shown = latestFirst(session.exercises)
+  const shown = shownOrder(session)
   const nextOf = (index) => {
     const item = [...shown.slice(index + 1), ...shown.slice(0, index)].find((e) => !isDone(e))
     return item && { name: item.exercise.name, onFocus: () => setOpenId(item.id) }
@@ -258,11 +286,20 @@ function SessionView({ session, apply, reload, loadError }) {
             ? <StartingPoint session={session} onAdd={addExercise} onSearch={() => setSheet('add')} />
             : <p className="panel p-5"><span className="block font-display text-lg font-semibold">You showed up</span><span className="text-soft">Nothing was written down here. If you remember the sets, you can still add them.</span></p>
           )}
+          {shown.length > 1 && (
+            <div className="-my-1 flex items-center justify-between">
+              <h2 className="text-[1.05rem]">{shown.length} exercises</h2>
+              <button type="button" onClick={() => setSheet('order')} className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-[0.95rem] font-semibold"><SortIcon className="size-4" />Change order</button>
+            </div>
+          )}
           {shown.map((item, i) => (
-            <div key={item.id} ref={openId === item.id ? focused : null} className="scroll-mt-24 scroll-mb-32">
+            // Another exercise in the same place starts with a fresh form.
+            <div key={`${item.id}-${item.exercise.id}`} ref={openId === item.id ? focused : null} className="scroll-mt-24 scroll-mb-32">
               <ExerciseCard
                 item={item}
                 logging={logging}
+                live={live}
+                used={session.exercises.map((e) => e.exercise.id)}
                 open={openId === item.id}
                 cut={cut}
                 next={nextOf(i)}
@@ -271,6 +308,7 @@ function SessionView({ session, apply, reload, loadError }) {
                 onUpdateSet={updateSet}
                 onDeleteSet={deleteSet}
                 onRemove={removeExercise}
+                onSwap={swapExercise}
                 onRecord={setRecord}
               />
             </div>
@@ -288,6 +326,7 @@ function SessionView({ session, apply, reload, loadError }) {
 
       {sheet === 'rest' && live && <RestSettings timer={timer} onClose={() => setSheet(null)} />}
       {sheet === 'add' && logging && categories && <ExercisePicker chosen={session.categories} onAdd={addExercise} onClose={() => setSheet(null)} />}
+      {sheet === 'order' && <OrderSheet key={shown.map((e) => e.id).sort().join()} items={shown.map((e) => ({ id: e.id, name: e.exercise.name, detail: progressText(e) }))} onSave={saveOrder} onClose={() => setSheet(null)} />}
       {sheet === 'edit' && categories && <EditDetails session={session} categories={categories} apply={apply} onClose={() => setSheet(null)} />}
       {sheet === 'end' && (
         <ConfirmSheet title="End this session?" tone="primary" confirmLabel="End session" cancelLabel="Keep going" busy={end.busy} error={end.error} onConfirm={end.run} onClose={() => setSheet(null)}>
@@ -304,8 +343,8 @@ function SessionView({ session, apply, reload, loadError }) {
   )
 }
 
-/** Append, unless a reload already brought it in. */
-const withItem = (list, item) => (list.some((x) => x.id === item.id) ? list : [...list, item])
+/** Add it at the end, or on top, unless a reload already brought it in. */
+const withItem = (list, item, onTop = false) => (list.some((x) => x.id === item.id) ? list : onTop ? [item, ...list] : [...list, item])
 
 /** Deleting something that is already gone is a success, for example on a retry. */
 const ignoreMissing = (promise) =>

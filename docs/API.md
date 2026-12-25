@@ -13,7 +13,7 @@ Set             {id, set_number, weight_kg|null, reps|null, duration_s|null, dis
 SessionExercise {id, position, target_sets|null, exercise: Exercise, sets: Set[], previous: Previous|null, best: BestSet|null, paws, sets_mark}
 Previous        {session_id, date, sets: Set[]}   // the latest earlier session with working sets of this exercise; warm-ups left out
 Routine         {id, name, last_used_on|null, categories: Category[], exercises: [{exercise: Exercise, target_sets|null}]}
-Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, calories|null, notes|null, categories: Category[], exercises: SessionExercise[]}
+Session         {id, date, mood|null, started_at, ended_at|null, auto_end_at, arranged, calories|null, notes|null, categories: Category[], exercises: SessionExercise[]}
 SessionSummary  {id, date, mood|null, started_at, ended_at|null, categories: Category[], exercise_count, set_count, paws}
 ```
 `mood`: beast, strong, energetic, calm, tired, sore.
@@ -42,6 +42,7 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | GET /categories | | Category[] by position |
 | GET /exercises | `q, category_id, equipment, favorites=false, limit=50 (max 100), offset=0` | `{items: Exercise[], total}`, see Exercise search |
 | GET /exercises/{id} | | ExerciseDetail |
+| GET /exercises/{id}/alternatives | `limit=12 (max 50)` | Exercise[] that train the same muscles, closest first |
 | PUT /exercises/{id}/favorite | | 204; also when already a favourite |
 | DELETE /exercises/{id}/favorite | | 204; also when it was none |
 | POST /exercises | `{name, category_id?, tracking_type, equipment?}` | 201 Exercise, private to the user |
@@ -53,7 +54,9 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 | PATCH /sessions/{id} | any of `{mood, category_ids, notes}` | Session |
 | POST /sessions/{id}/end | | Session; already ended returns it unchanged |
 | DELETE /sessions/{id} | | 204 |
-| POST /sessions/{id}/exercises | `{exercise_id}` | 201 SessionExercise; appended |
+| POST /sessions/{id}/exercises | `{exercise_id}` | 201 SessionExercise; appended, or first once the session is `arranged` |
+| PUT /sessions/{id}/exercises/order | `{entry_ids}`, every SessionExercise id once | 204, and the session is `arranged`; 409 if the exercises changed meanwhile |
+| PUT /sessions/{id}/exercises/{seId} | `{exercise_id, move_sets=false}` | Session; see Rules |
 | DELETE /sessions/{id}/exercises/{seId} | | 204; positions close up |
 | POST /sessions/{id}/exercises/{seId}/sets | set fields | 201 Set; numbered next |
 | PUT /sessions/{id}/exercises/{seId}/sets/{setId} | set fields | Set |
@@ -77,6 +80,8 @@ Bounds: weight_kg -500..1500 with at most 2 decimals, reps 1..1000, duration_s 1
 ## Rules
 - A session open longer than 2 hours is ended with `ended_at = started_at + 2h`. This is applied whenever the user's sessions are read or written, before anything else. `auto_end_at` is always `started_at + 2h`.
 - Exercises and sets can be added, changed and removed before and after a session ends.
+- `arranged` is true once the user changed the order: positions are then the order to show. Before, the app shows exercises added by hand first, the latest on top, then those of the routine.
+- Swapping an exercise without sets replaces it. With sets, `move_sets` moves them to the new exercise (422 if the tracking type differs); otherwise they stay, and the new exercise follows right after with the rest of the target sets.
 - `best` is the user's best set of that exercise (as in Statistics) in sessions started before this one, null if there is none. `previous` and `best` are the same whenever a SessionExercise is returned.
 - Past sessions: `ended_at` after `started_at`, at most 6 hours long, not in the future, not more than 2 years ago, and `date` within 1 day of the UTC date of `started_at`. Otherwise 422.
 - Emails are lowercased. Passwords: 8 characters minimum, 72 bytes maximum.
@@ -137,6 +142,16 @@ GET /stats/overview?today=  ->
   insights: [Insight]
 }
 Insight {kind, tone: "praise"|"nudge"|"warning", title, text, link: {to: "start"|"body"|"exercise", exercise_id|null} | null}
+
+GET /stats/recap?today=&month=YYYY-MM  ->
+{
+  month, finished,                               // month is its first day; finished is false for the current one
+  totals: {days, sessions, sets, minutes, calories|null, paws},
+  previous: the same | null,                     // the month before, only its same days while the month runs; null without sessions
+  moods: [{mood, days}],                         // most days first; the last session of a day decides
+  records: [as in the overview],                 // one per exercise, from the best before the month to the best in it; biggest step first
+  exercises: [{exercise_id, name, paws}]         // most paws first
+}
 
 GET /stats/exercises  ->  [{exercise: Exercise, sessions, last_date, best: BestSet|null}]   // logged by the user, latest added first
 GET /stats/exercises/{id}  ->  {exercise: Exercise, best: BestSet|null, points: [{date, session_id, top_weight_kg|null, e1rm_kg|null, reps, duration_s|null, distance_m|null, sets}]}   // one per session, oldest first; 404 if never logged

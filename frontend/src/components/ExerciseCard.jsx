@@ -8,6 +8,7 @@ import ExerciseInfo, { exerciseMeta } from './ExerciseInfo'
 import { CheckIcon, ChevronIcon, MedalIcon, NextIcon, PencilIcon, TrendIcon } from './icons'
 import { PawBadge } from './Paws'
 import SetForm from './SetForm'
+import SwapSheet from './SwapSheet'
 import { Button, ConfirmSheet, ErrorNote, Sheet } from './ui'
 
 const textButton = 'min-h-11 rounded-lg px-2 font-semibold text-soft underline underline-offset-4'
@@ -28,7 +29,7 @@ function firstForm({ exercise, sets }) {
  * One exercise of a session. While `logging`, at most one is `open`; the others are a single line.
  * Otherwise it is an overview of what was done.
  */
-export default function ExerciseCard({ item, logging, open, cut, next, onToggle, onAddSet, onUpdateSet, onDeleteSet, onRemove, onRecord }) {
+export default function ExerciseCard({ item, logging, live, open, cut, next, used, onToggle, onAddSet, onUpdateSet, onDeleteSet, onRemove, onSwap, onRecord }) {
   const { exercise, sets, previous, best } = item
   const type = exercise.tracking_type
   const perHand = isPerHand(exercise)
@@ -37,7 +38,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
   const [problem, setProblem] = useState(null)
   const [fresh, setFresh] = useState(null) // the set saved last, to celebrate it once
   const [editing, setEditing] = useState(null)
-  const [sheet, setSheet] = useState(null) // info | remove
+  const [sheet, setSheet] = useState(null) // info | swap | remove
 
   const save = useAction(async (payload) => {
     const saved = await onAddSet(item, payload)
@@ -119,6 +120,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
         )}
         <div className="-mx-1 flex justify-between gap-2 text-[0.95rem]">
           <button type="button" className={textButton} onClick={() => setSheet('info')}>How to</button>
+          <button type="button" className={textButton} onClick={() => setSheet('swap')}>Swap</button>
           <button type="button" className={textButton} onClick={() => setSheet('remove')}>Remove</button>
         </div>
       </div>
@@ -135,6 +137,7 @@ export default function ExerciseCard({ item, logging, open, cut, next, onToggle,
         />
       )}
       {sheet === 'info' && <ExerciseInfo exercise={exercise} onClose={() => setSheet(null)} />}
+      {sheet === 'swap' && <SwapSheet item={item} live={live} used={used} onSwap={(other, moveSets) => onSwap(item, other, moveSets)} onClose={() => setSheet(null)} />}
       {sheet === 'remove' && (
         <ConfirmSheet title={`Remove ${exercise.name}?`} confirmLabel="Remove" busy={remove.busy} error={remove.error} onConfirm={remove.run} onClose={() => setSheet(null)}>
           {sets.length ? `Its ${sets.length === 1 ? 'logged set' : `${sets.length} logged sets`} will be deleted too.` : 'It has no logged sets yet.'}

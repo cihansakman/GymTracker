@@ -5,6 +5,7 @@ import { formatClock, localDate } from '../lib/dates'
 import { useAction, useNow } from '../lib/hooks'
 import { hidePawsIntro, showPawsIntro } from '../lib/paws'
 import { PHASES } from '../lib/phases'
+import { monthOf, monthTitle, readSeen, recapDue, saveSeen } from '../lib/recap'
 import { agoText, compact, countText, formatChange, kcalText, kgText, minutesText, shortDay } from '../lib/stats'
 import { closeTip, openTips, readClosed, saveClosed } from '../lib/tips'
 import { useAuth } from '../state/auth'
@@ -140,6 +141,31 @@ export function PawsIntro() {
   )
 }
 
+/** In the first week of a month: the way to the recap of the last one. */
+export function RecapCard({ sessions }) {
+  const today = localDate()
+  const [seen, setSeen] = useState(readSeen)
+  const month = monthOf(today, -1)
+  const days = new Set(sessions.filter((s) => s.date.startsWith(month)).map((s) => s.date)).size
+  if (!days || !recapDue(today, seen)) return null
+  const mood = sessions.findLast((s) => s.date.startsWith(month) && s.mood)?.mood
+  const close = () => {
+    saveSeen(month)
+    setSeen(month)
+  }
+  return (
+    <section className="flex items-start gap-3 rounded-2xl bg-main-pale p-3 pb-1.5">
+      <Animal mood={mood ?? 'strong'} className="size-13" />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[1.05rem] leading-snug">Your {monthTitle(month)} is ready</h2>
+        <p className="mt-0.5 text-[0.95rem] leading-snug">{countText(days, 'training day')}, your paws and your records on one page.</p>
+        <Link to={`/recap/${month}`} className="flex min-h-11 items-center gap-0.5 self-start font-semibold">Open the recap<NextIcon className="size-4" /></Link>
+      </div>
+      <IconButton label="Close" className="-mt-1.5 -mr-1.5" onClick={close}><CloseIcon className="size-5" /></IconButton>
+    </section>
+  )
+}
+
 export function MonthCard({ month }) {
   const versus = (now, before, unit) => (before ? formatChange(now - before, unit, 0) : null)
   const tiles = [
@@ -149,7 +175,7 @@ export function MonthCard({ month }) {
     ['Time trained', minutesText(month.minutes)],
   ].filter(Boolean)
   return (
-    <Card title={`${new Date().toLocaleDateString('en-GB', { month: 'long' })} so far`}>
+    <Card title={`${monthTitle(monthOf(localDate()))} so far`} more={month.sessions ? { to: `/recap/${monthOf(localDate())}`, label: 'Recap' } : undefined}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
         {tiles.map(([label, value, change]) => (
           <div key={label}>
