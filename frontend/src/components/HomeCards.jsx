@@ -12,9 +12,7 @@ import { useAuth } from '../state/auth'
 import Animal, { PhaseIcon } from './Animal'
 import { BarChart } from './charts'
 import { CalendarIcon, CheckIcon, CloseIcon, FlatIcon, MedalIcon, NextIcon, PawIcon, TapeIcon, TrendIcon } from './icons'
-import { pawText } from './Paws'
 import { Card, Choice, ErrorNote, IconButton } from './ui'
-import WeekStamps from './WeekStamps'
 
 export function ContinueBanner({ session, onExpired }) {
   const now = useNow()
@@ -46,7 +44,6 @@ const insightTarget = (link, active) =>
   })[link.to]
 
 export function Insights({ insights: found, active }) {
-  const [all, setAll] = useState(false)
   const [closed, setClosed] = useState(readClosed)
   const today = localDate()
   const insights = openTips(found, closed, today)
@@ -58,67 +55,49 @@ export function Insights({ insights: found, active }) {
   if (!insights.length) return null
   return (
     <section aria-label="Tips and highlights">
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-        {insights.map((item, i) => {
+      {/* On a phone one row to swipe, where the cut card shows that there is more. */}
+      <ul className="no-scrollbar -mx-4 -my-2 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-2 md:m-0 md:grid md:overflow-visible md:p-0">
+        {insights.map((item) => {
           const Icon = INSIGHT_ICONS[item.kind] || CalendarIcon
           const target = item.link && insightTarget(item.link, active)
           return (
-            <li key={`${item.kind}-${item.title}`} className={`gap-3 panel p-3 pb-1.5 md:last:odd:col-span-2 xl:last:odd:col-span-1 ${i > 1 && !all ? 'hidden md:flex' : 'flex'}`}>
+            <li key={`${item.kind}-${item.title}`} className={`relative flex shrink-0 snap-start gap-3 panel p-3 pb-1.5 ${insights.length > 1 ? 'w-[88%] md:w-auto' : 'w-full'}`}>
               <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${INSIGHT_TONES[item.tone]}`}><Icon /></span>
               <div className="flex min-w-0 flex-1 flex-col pb-1.5">
-                <h3 className="text-[1.05rem] leading-snug">{item.title}</h3>
+                <h3 className="pr-8 text-[1.05rem] leading-snug [text-wrap:pretty]">{item.title}</h3>
                 <p className="mt-0.5 text-[0.95rem] leading-snug text-soft">{item.text}</p>
                 {target && (
                   <Link to={target[0]} className="mt-auto -mb-1.5 flex min-h-11 items-center gap-0.5 self-start font-semibold text-ink">{target[1]}<NextIcon className="size-4" /></Link>
                 )}
               </div>
-              <IconButton label={`Dismiss: ${item.title}`} className="-mt-1.5 -mr-1.5 text-soft" onClick={() => close(item)}><CloseIcon className="size-5" /></IconButton>
+              <IconButton label={`Dismiss: ${item.title}`} className="absolute top-1 right-1 text-soft" onClick={() => close(item)}><CloseIcon className="size-5" /></IconButton>
             </li>
           )
         })}
       </ul>
-      {insights.length > 2 && !all && (
-        <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full font-semibold text-ink md:hidden">Show {insights.length - 2} more</button>
-      )}
     </section>
   )
 }
 
-/** This week against the weekly goal. */
-export function GoalCard({ week, streak, empty }) {
-  const left = week.goal - week.days_trained
+/** The month in two colourful tiles: its paws and its sessions, each leading to more. */
+export function MonthTiles({ month }) {
+  const change = month.sessions_previous ? formatChange(month.sessions - month.sessions_previous, '', 0) : null
   return (
-    <Card title="This week" more={{ to: '/profile', label: 'Edit goal' }}>
-      <div className="flex items-end justify-between gap-4">
-        <p>
-          <span className="font-display text-4xl leading-none font-bold">{week.days_trained}</span>
-          <span className="font-display text-xl font-semibold text-soft"> of {countText(week.goal, 'day')}</span>
-        </p>
-        {streak > 0 && <p className="rounded-lg bg-butter-pale px-2.5 py-1 text-[0.95rem] font-semibold">{countText(streak, 'week')} in a row</p>}
-      </div>
-      <WeekStamps trained={week.dates} showRest={!empty} />
-      <p className="mt-3 text-[0.95rem] text-soft">
-        {left > 0 ? (empty ? 'Each training day gets the animal of your mood.' : `${left} more to reach your goal by Sunday.`) : streak > 1 ? 'Goal met, streak alive.' : 'Goal met.'}
-      </p>
-    </Card>
+    <div className="grid grid-cols-2 gap-3">
+      <Tile to="/paws" tone="bg-main-pale text-main-deep" value={String(month.paws).replace('-', '−')} label={Math.abs(month.paws) === 1 ? 'paw this month' : 'paws this month'} note={month.sessions_previous ? `${formatChange(month.paws - month.paws_previous, '', 0)} on last month` : 'How paws work'} art={<PawIcon className="size-24 text-main opacity-15" />} />
+      <Tile to={`/recap/${monthOf(localDate())}`} tone="bg-day/35" value={month.sessions} label={month.sessions === 1 ? 'session this month' : 'sessions this month'} note={change ? `${change} on last month` : 'See your recap'} art={<CalendarIcon className="size-24 opacity-10" />} />
+    </div>
   )
 }
 
-/** Paws of this month, next to the same days of last month. */
-export function PawsCard({ month }) {
-  return (
-    <Card title="Paws" more={{ to: '/paws', label: 'How they work' }}>
-      <div className="flex items-center gap-3">
-        <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-main-pale text-main"><PawIcon className="size-7" /></span>
-        <p>
-          <span className="font-display text-4xl leading-none font-bold">{String(month.paws).replace('-', '−')}</span>
-          <span className="font-display text-xl font-semibold text-soft"> this month</span>
-          <span className="block text-[0.95rem] text-soft">{month.paws_previous ? `${pawText(month.paws_previous)} by this day last month` : 'About 1% stronger earns one paw.'}</span>
-        </p>
-      </div>
-    </Card>
-  )
-}
+const Tile = ({ to, tone, value, label, note, art }) => (
+  <Link to={to} className={`relative flex min-h-32 flex-col justify-end overflow-hidden rounded-3xl p-3.5 transition-transform active:scale-[0.98] ${tone}`}>
+    <span aria-hidden className="absolute -top-4 -right-4 rotate-12">{art}</span>
+    <span className="font-display text-[2.5rem] leading-none font-bold tabular-nums">{value}</span>
+    <span className="mt-1 leading-tight font-semibold">{label}</span>
+    <span className="mt-0.5 flex items-center gap-0.5 text-sm text-ink/75">{note}<NextIcon className="size-3.5" /></span>
+  </Link>
+)
 
 /** Introduces paws once, until it was opened or closed. */
 export function PawsIntro() {
@@ -176,9 +155,9 @@ export function MonthCard({ month }) {
   ].filter(Boolean)
   return (
     <Card title={`${monthTitle(monthOf(localDate()))} so far`} more={month.sessions ? { to: `/recap/${monthOf(localDate())}`, label: 'Recap' } : undefined}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+      <dl className="grid grid-cols-2 gap-2">
         {tiles.map(([label, value, change]) => (
-          <div key={label}>
+          <div key={label} className="rounded-xl bg-oat px-3 py-2.5">
             <dt className="text-[0.95rem] text-soft">{label}</dt>
             <dd className="font-display text-2xl leading-tight font-bold">{value}</dd>
             {change && <dd className="text-[0.95rem] font-semibold">{change}</dd>}
@@ -230,9 +209,9 @@ export function BalanceCard({ trained, categories }) {
         {rows.map(({ category, sets }) => (
           <li key={category.id} className="grid grid-cols-[6rem_1fr] items-center gap-2 text-[0.95rem]">
             <span>{category.name}</span>
-            <span className="flex items-center gap-2">
-              {sets > 0 && <span className="h-5 rounded-r-[4px] shadow-[inset_0_0_0_1px_rgb(45_34_48/0.22)]" style={{ width: `${(sets / most) * 85}%`, background: category.color_hex }} />}
-              <span className="font-display font-semibold tabular-nums">{sets}</span>
+            <span className="flex items-center gap-2.5">
+              <span className="h-4 flex-1 overflow-hidden rounded-full bg-oat">{sets > 0 && <span className="block h-full min-w-4 rounded-full shadow-[inset_0_0_0_1px_rgb(45_34_48/0.18)]" style={{ width: `${(sets / most) * 100}%`, background: category.color_hex }} />}</span>
+              <span className="w-7 text-right font-display font-semibold tabular-nums">{sets}</span>
             </span>
           </li>
         ))}
@@ -244,7 +223,7 @@ export function BalanceCard({ trained, categories }) {
 export function RecordsCard({ records }) {
   const today = localDate()
   return (
-    <Card title="Recent records" more={{ to: '/progress', label: 'Progress' }}>
+    <Card title="Recent records">
       {records.length > 5 && <p className="mb-1 text-[0.95rem] text-soft">{records.length} in the last 30 days, latest first</p>}
       {!records.length && <p className="text-soft">None in the last 30 days. Beat an earlier session on any lift and it shows up here.</p>}
       {/* About five and a half rows, so the cut one shows that there is more. */}
@@ -252,6 +231,7 @@ export function RecordsCard({ records }) {
         {records.map((r) => (
           <li key={`${r.exercise_id}-${r.date}`}>
             <Link to={`/progress/${r.exercise_id}`} className="flex min-h-15 items-center gap-3 py-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-butter-pale text-[#8a6410]"><MedalIcon className="size-5" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block leading-snug font-semibold">{r.name}</span>
                 <span className="block text-sm text-soft">{agoText(r.date, today)}, est. max {formatChange(r.e1rm_kg - r.previous_e1rm_kg, 'kg')}</span>

@@ -5,11 +5,11 @@ import { useAction } from '../lib/hooks'
 import { EMPTY_FORM, describeSet, formFromSet, isPerHand, weightStep } from '../lib/sets'
 import { shortDay } from '../lib/stats'
 import ExerciseInfo, { exerciseMeta } from './ExerciseInfo'
-import { CheckIcon, ChevronIcon, MedalIcon, NextIcon, PencilIcon, TrendIcon } from './icons'
+import { CheckIcon, ChevronIcon, CloseIcon, InfoIcon, MedalIcon, MoreIcon, NextIcon, PencilIcon, SwapIcon, TrendIcon } from './icons'
 import { PawBadge } from './Paws'
 import SetForm from './SetForm'
 import SwapSheet from './SwapSheet'
-import { Button, ConfirmSheet, ErrorNote, Sheet } from './ui'
+import { Button, ConfirmSheet, ErrorNote, IconButton, Sheet } from './ui'
 
 const textButton = 'min-h-11 rounded-lg px-2 font-semibold text-soft underline underline-offset-4'
 
@@ -38,7 +38,7 @@ export default function ExerciseCard({ item, logging, live, open, cut, next, use
   const [problem, setProblem] = useState(null)
   const [fresh, setFresh] = useState(null) // the set saved last, to celebrate it once
   const [editing, setEditing] = useState(null)
-  const [sheet, setSheet] = useState(null) // info | swap | remove
+  const [sheet, setSheet] = useState(null) // more | info | swap | remove
 
   const save = useAction(async (payload) => {
     const saved = await onAddSet(item, payload)
@@ -65,7 +65,7 @@ export default function ExerciseCard({ item, logging, live, open, cut, next, use
 
   const body = (
     <>
-      <div className="space-y-3 px-3 pb-2">
+      {(logging || sets.length > 0) && <div className="space-y-3 px-3 pb-2">
         {sets.length > 0 && (
           <div>
             {previous && (
@@ -88,7 +88,6 @@ export default function ExerciseCard({ item, logging, live, open, cut, next, use
           </div>
         )}
         {item.sets_mark && workSets > 0 && <p className="text-[0.95rem] text-soft">These sets are your mark. Beat them next time to earn paws.</p>}
-        {!logging && !sets.length && <p className="text-soft">No sets logged.</p>}
 
         {logging && (
           <>
@@ -118,13 +117,22 @@ export default function ExerciseCard({ item, logging, live, open, cut, next, use
             )}
           </>
         )}
-        <div className="-mx-1 flex justify-between gap-2 text-[0.95rem]">
+        {logging && <div className="-mx-1 flex justify-between gap-2 text-[0.95rem]">
           <button type="button" className={textButton} onClick={() => setSheet('info')}>How to</button>
           <button type="button" className={textButton} onClick={() => setSheet('swap')}>Swap</button>
           <button type="button" className={textButton} onClick={() => setSheet('remove')}>Remove</button>
-        </div>
-      </div>
+        </div>}
+      </div>}
 
+      {sheet === 'more' && (
+        <Sheet title={exercise.name} onClose={() => setSheet(null)}>
+          <div className="space-y-2.5 pb-1">
+            <Button tone="plain" className="w-full" onClick={() => setSheet('info')}><InfoIcon className="size-5" />How to</Button>
+            <Button tone="plain" className="w-full" onClick={() => setSheet('swap')}><SwapIcon className="size-5" />Swap</Button>
+            <Button tone="plain" className="w-full !text-rust" onClick={() => setSheet('remove')}><CloseIcon className="size-5" />Remove</Button>
+          </div>
+        </Sheet>
+      )}
       {editing && (
         <EditSet
           set={editing}
@@ -188,13 +196,14 @@ export default function ExerciseCard({ item, logging, live, open, cut, next, use
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card">
-      <header className="flex items-start gap-3 px-3 pt-3 pb-2">
+    <section className="panel">
+      <header className="flex items-start gap-2 px-3 pt-3 pb-2">
         <div className="min-w-0 flex-1">
           <h3 className="text-[1.2rem] leading-tight">{exercise.name}</h3>
-          <p className="text-sm text-soft">{meta}</p>
+          <p className="text-sm text-soft">{sets.length ? meta : 'No sets logged'}</p>
         </div>
         {badges}
+        <IconButton label={`More for ${exercise.name}`} className="-my-2 -mr-2 text-soft" onClick={() => setSheet('more')}><MoreIcon className="size-5" /></IconButton>
       </header>
       {body}
     </section>

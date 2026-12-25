@@ -1,27 +1,42 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { LineChart } from '../components/charts'
 import ExerciseInfo, { exerciseMeta } from '../components/ExerciseInfo'
 import { NextIcon, SearchIcon } from '../components/icons'
+import ProgressOverview from '../components/ProgressOverview'
 import Star from '../components/Star'
 import { Card, EmptyCard, Choice, ErrorNote, PageHeader, SkeletonCards } from '../components/ui'
 import { api } from '../lib/api'
 import { localDate, parseDate } from '../lib/dates'
 import { useLoad, useMedia } from '../lib/hooks'
+import { readSaved, save } from '../lib/saved'
 import { isPerHand } from '../lib/sets'
 import { agoText, bestText, countText, kgText, metricsFor, shortDay } from '../lib/stats'
 
-/** A list on phones that opens a detail page; list and detail side by side on wide screens. */
+/**
+ * An overview of everything, and every exercise by itself: a list on phones that opens a detail page,
+ * list and detail side by side on wide screens. The part used last opens first.
+ */
 export default function Progress() {
   const { id } = useParams()
   const wide = useMedia('(width >= 64rem)')
+  const navigate = useNavigate()
+  const [tab, setTab] = useState(() => readSaved('progress-tab') ?? 'overview')
   const { data: logged, error, reload } = useLoad(() => api.get('/stats/exercises'), [])
 
   if (id && !wide) return <Detail key={id} id={id} back />
   const shownId = id || logged?.[0]?.exercise.id
+  const shown = id ? 'exercises' : tab
+  const choose = (next) => {
+    save('progress-tab', next)
+    setTab(next)
+    if (id) navigate('/progress')
+  }
   return (
     <>
       <PageHeader title="Progress" />
+      {logged?.length !== 0 && <div className="mb-4 md:max-w-88"><Choice label="Show" value={shown} onChange={choose} options={[['overview', 'Overview'], ['exercises', 'Exercises']]} /></div>}
+      {shown === 'overview' && logged?.length !== 0 ? <ProgressOverview /> : <>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {!logged && !error && <SkeletonCards label="Loading your exercises" heights={['h-13', 'h-18', 'h-18', 'h-18', 'h-18']} className="space-y-3 lg:w-88" />}
       {logged?.length === 0 && (
@@ -35,6 +50,7 @@ export default function Progress() {
           {wide && <Detail key={shownId} id={shownId} />}
         </div>
       )}
+      </>}
     </>
   )
 }

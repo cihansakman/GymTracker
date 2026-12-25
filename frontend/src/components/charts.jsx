@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { labelIndexes, nearestIndex, niceTicks, scale } from '../lib/chart'
 import { useWidth } from '../lib/hooks'
 
@@ -44,7 +44,7 @@ function Frame({ name, points, ticks, format, axis, height, place, children }) {
               ))}
               {children({ plot, xs, y, selected })}
               {labelIndexes(xs, 58).map((i) => (
-                <text key={i} x={Math.min(xs[i], width - 18)} y={height - 5} textAnchor="middle" {...axisText}>{points[i].tick}</text>
+                <text key={i} x={Math.min(xs[i], width - 21)} y={height - 5} textAnchor="middle" {...axisText}>{points[i].tick}</text>
               ))}
             </>
           )}
@@ -66,10 +66,10 @@ export function BarChart({ points, height = 170, ...rest }) {
   return (
     <Frame points={points} ticks={ticks} height={height} place={place} {...rest}>
       {({ plot, xs, y, selected }) => {
-        const w = Math.min(24, ((plot.right - plot.left) / points.length) * 0.62)
+        const w = Math.min(28, ((plot.right - plot.left) / points.length) * 0.7)
         return points.map((p, i) => {
           const top = y(p.value)
-          const r = Math.min(4, plot.bottom - top)
+          const r = Math.min(7, plot.bottom - top)
           if (!p.value) return null
           return (
             <path
@@ -87,6 +87,7 @@ export function BarChart({ points, height = 170, ...rest }) {
 
 /** Points also carry `time` (ms), so uneven gaps between days stay visible. */
 export function LineChart({ points, target, height = 210, ...rest }) {
+  const shade = useId()
   const values = points.map((p) => p.value).concat(target ? target.value : [])
   const ticks = niceTicks(Math.min(...values), Math.max(...values))
   const place = ({ left, right }) => {
@@ -103,8 +104,10 @@ export function LineChart({ points, target, height = 210, ...rest }) {
               <text x={plot.left + 4} y={y(target.value) + (y(target.value) < TOP + 16 ? 15 : -6)} fontSize="12" fontWeight="600" fill="var(--color-ink)" stroke="var(--color-card)" strokeWidth="4" paintOrder="stroke">{target.label}</text>
             </>
           )}
+          <linearGradient id={shade} x1="0" x2="0" y1="0" y2="1"><stop stopColor="var(--color-main)" stopOpacity="0.2" /><stop offset="1" stopColor="var(--color-main)" stopOpacity="0" /></linearGradient>
+          {points.length > 1 && <path fill={`url(#${shade})`} d={`M${xs[0]} ${plot.bottom}${points.map((p, i) => `L${xs[i]} ${y(p.value)}`).join('')}L${xs.at(-1)} ${plot.bottom}z`} />}
           <line x1={xs[selected]} x2={xs[selected]} y1={plot.top} y2={plot.bottom} stroke="var(--color-soft)" />
-          <polyline points={points.map((p, i) => `${xs[i]},${y(p.value)}`).join(' ')} fill="none" stroke="var(--color-main)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={points.map((p, i) => `${xs[i]},${y(p.value)}`).join(' ')} fill="none" stroke="var(--color-main)" strokeWidth="2.500" strokeLinejoin="round" strokeLinecap="round" />
           {points.map((p, i) => (i === selected || points.length <= 20) && (
             <circle key={p.key} cx={xs[i]} cy={y(p.value)} r={i === selected ? 6.5 : 4} fill="var(--color-main)" stroke="var(--color-card)" strokeWidth="2" />
           ))}

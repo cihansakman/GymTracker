@@ -47,6 +47,7 @@ export default function MonthCalendar({ categories }) {
   }
   const paws = sessions.reduce((n, s) => n + s.paws, 0)
   const trained = Object.keys(days).length
+  const used = new Set(sessions.flatMap((s) => s.categories.map((c) => c.id)))
   const Head = trained ? Link : 'div'
 
   return (
@@ -61,8 +62,8 @@ export default function MonthCalendar({ categories }) {
       </header>
       <ErrorNote onRetry={reload}>{error}</ErrorNote>
       <Calendar year={year} month={month} days={days} loading={!ready && !error} onPick={setPicked} />
-      <ul aria-label="Category colours" className="flex flex-wrap gap-x-3.5 gap-y-1.5 px-2 pt-1 pb-2 text-sm">
-        {categories.map((c) => (
+      <ul aria-label="Category colours" className="flex min-h-8 flex-wrap gap-x-3.5 gap-y-1.5 px-2 pt-1 pb-2 text-sm">
+        {categories.filter((c) => used.has(c.id)).map((c) => (
           <li key={c.id} className="flex items-center gap-1.5"><Plates categories={[c]} className="h-4 w-2.5" />{c.name}</li>
         ))}
       </ul>

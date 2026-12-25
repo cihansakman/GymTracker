@@ -1,5 +1,5 @@
-import Animal from '../components/Animal'
-import { BalanceCard, ContinueBanner, GoalCard, Insights, MonthCard, PawsCard, PawsIntro, PhasePrompt, RecapCard, RecordsCard, WeeksCard, WeightCard, Welcome } from '../components/HomeCards'
+import Hero from '../components/Hero'
+import { ContinueBanner, Insights, MonthTiles, PawsIntro, PhasePrompt, RecapCard, Welcome } from '../components/HomeCards'
 import MonthCalendar from '../components/MonthCalendar'
 import HomeSkeleton from '../components/HomeSkeleton'
 import { ErrorNote } from '../components/ui'
@@ -39,58 +39,36 @@ export default function Home() {
   const problem = error || gymError
   const stats = data?.stats
   const empty = stats?.total_sessions === 0
-  const phase = phaseText(user, today)
+  const ready = stats && categories
+  const hero = <Hero title={`${greeting(new Date().getHours())}, ${user.name}`} phase={phaseText(user, today) || 'No phase set yet'} mood={active?.mood || data?.mood || 'strong'} week={stats?.week} streak={stats?.streak_weeks} empty={empty} />
+  const notes = (
+    <>
+      <ErrorNote onRetry={retry}>{problem}</ErrorNote>
+      {active && <ContinueBanner session={active} onExpired={retry} />}
+    </>
+  )
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3.5">
-        <Animal mood={active?.mood || data?.mood || 'strong'} className="size-16" />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[1.75rem] leading-tight break-words">{greeting(new Date().getHours())}, {user.name}</h1>
-          <p className="text-soft">{phase || 'No phase set yet'}</p>
-        </div>
-      </header>
-      <ErrorNote onRetry={retry}>{problem}</ErrorNote>
-      {active && <ContinueBanner session={active} onExpired={retry} />}
-
-      {(!stats || !categories) && !problem && <HomeSkeleton />}
-
-      {stats && categories && empty && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+      {!ready && <>{hero}{notes}</>}
+      {!ready && !problem && <HomeSkeleton hero={false} />}
+      {ready && (
+        <div className="home-grid">
           <div className="space-y-4">
-            <Welcome hasBody={!!stats.body} active={active} />
+            {hero}
+            {notes}
+            {empty ? <Welcome hasBody={!!stats.body} active={active} /> : (
+              <>
+                <RecapCard sessions={data.recent} />
+                <PawsIntro />
+                <Insights insights={stats.insights} active={active} />
+              </>
+            )}
             {!user.phase && <PhasePrompt />}
           </div>
-          <div className="space-y-4">
-            <GoalCard week={stats.week} streak={0} empty />
-            <MonthCalendar categories={categories} />
-          </div>
+          <div className="md:row-span-2"><MonthCalendar categories={categories} /></div>
+          {!empty && <MonthTiles month={stats.month} />}
         </div>
-      )}
-
-      {stats && categories && !empty && (
-        <>
-          <RecapCard sessions={data.recent} />
-          <PawsIntro />
-          <Insights insights={stats.insights} active={active} />
-          {!user.phase && <PhasePrompt />}
-          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <div className="space-y-4">
-              <GoalCard week={stats.week} streak={stats.streak_weeks} />
-              <MonthCalendar categories={categories} />
-            </div>
-            <div className="space-y-4">
-              <PawsCard month={stats.month} />
-              <MonthCard month={stats.month} />
-              <WeeksCard weeks={stats.weeks} />
-              <WeightCard body={stats.body} />
-            </div>
-            <div className="grid items-start gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
-              <BalanceCard trained={stats.categories} categories={categories} />
-              <RecordsCard records={stats.records} />
-            </div>
-          </div>
-        </>
       )}
     </div>
   )

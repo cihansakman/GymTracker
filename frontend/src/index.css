@@ -14,7 +14,7 @@
   --color-main: #a11d33;
   --color-main-deep: #741020;
   --color-main-pale: #fbecee;
-  --color-mute: #a39b8e; /* quiet bars in charts */
+  --color-mute: color-mix(in srgb, var(--color-main) 24%, white); /* quiet bars in charts, a tint of the main colour */
   --color-day: #f9b57c; /* a completed day of the week */
   --color-butter: #f5cf6b;
   --color-butter-pale: #fbeec5;
@@ -93,6 +93,27 @@
   border-radius: 1rem;
   background: var(--color-card);
   box-shadow: 0 1px 2px rgb(45 34 48 / 0.06), 0 4px 16px rgb(45 34 48 / 0.06);
+}
+
+/* The coloured top of Home, in the tones of the theme. Its last block is white and lies in front of the animal. */
+@utility hero {
+  overflow: hidden;
+  border-radius: 1.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: linear-gradient(120deg, var(--color-main-pale) 15%, color-mix(in srgb, var(--color-day) 70%, var(--color-main-pale)));
+  box-shadow: 0 1px 2px rgb(45 34 48 / 0.06), 0 8px 24px rgb(45 34 48 / 0.08);
+}
+
+/* Top, calendar, totals: below each other on a phone, the calendar beside the rest on wider screens. */
+@utility home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+  }
 }
 
 @utility bottom-bar {

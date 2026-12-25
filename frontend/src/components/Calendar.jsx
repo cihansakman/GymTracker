@@ -58,7 +58,7 @@ export default function Calendar({ year, month, days, loading, onPick }) {
                   {!!day.paws && <DayPaw paws={day.paws} />}
                 </>
               )}
-              {rest && <span className="grid size-7.5 place-items-center"><PixelArt art={REST_DAY} bare className="size-6 opacity-55" /></span>}
+              {rest && <span className="grid size-7.5 place-items-center"><PixelArt art={REST_DAY} bare className="size-5 opacity-40" /></span>}
             </button>
           )
         })}

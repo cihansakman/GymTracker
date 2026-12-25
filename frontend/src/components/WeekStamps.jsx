@@ -19,7 +19,7 @@ export default function WeekStamps({ trained, showRest }) {
   // The last session of a day decides.
   const moods = Object.fromEntries((data ?? []).filter((s) => MOODS.includes(s.mood)).map((s) => [s.date, s.mood]))
   return (
-    <ul className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[0.8rem] font-semibold text-soft">
+    <ul className="grid grid-cols-7 gap-1.5 text-center text-[0.8rem] font-semibold text-soft">
       {dates.map((date, i) => {
         const done = trained.includes(date)
         const rest = showRest && !done && date < today
